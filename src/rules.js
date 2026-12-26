@@ -25,6 +25,7 @@ const definitions={
  bin:['peg','#69ac93','双孔安装，竖放笔、镊子和短转接线。'],
  shelf:['peg','#df9177','双孔安装，放转接头、便签和常用小件。'],
  hook:['peg','#e5ac51','单孔安装，用于短线、工牌等轻小物件。'],
+ shorthook:['peg','#ed8b36','前伸 30 mm，净开口 20 mm。上钩和下定位销对准同列相距 40 mm 的两个整孔，抬高 7.2 mm 插入后下放。'],
  novosns:['peg','#268e94','选同排两孔，中间隔一个完整孔。双扣孔距 80 mm。默认展示换色效果，关闭演示物可看单色。3MF 为单色，双色请在切片器里设置换料。'],
  rack:['desk','#769bca','小板断电后装入防静电袋，再分格竖放。'],
  tray:['desk','#8abda9','分开放螺丝、存储卡和常用零件。'],
@@ -87,11 +88,16 @@ export function box(s,o){
 const overlap=(a,b)=>[0,1,2].every(i=>a[i+3]>b[i]+.01 && b[i+3]>a[i]+.01)
 export const within=(a,b,c)=>a>=b&&a<=c
 export const clamp=(n,l,h)=>Math.max(l,Math.min(n,h))
+// 同列的上钩与下定位销不能跨缝。旧型号各钩同高，pegY 缺省为 0。
+export function canSpan(o){
+  const {pegs}=spec(o)
+  return pegs.some(x=>x!==pegs[0])
+}
 // 所有挂钩以板顶为高度基准。相邻板偏移 ±240，半孔 (±120) 永远不进入候选表。
 const slotCache=new Map()
 export function slots(type,shift=0){
   const o=typeof type==='string'?{type}:type
-  const {pegs,bounds:[a,b]}=spec(o)
+  const {pegs,pegY,bounds:[a,b]}=spec(o)
   const key=o.type+'/'+shift+(o.pack===undefined?'':'/'+o.pack.join('x'))
   if(slotCache.has(key))return slotCache.get(key)
   const out=[]
@@ -100,9 +106,9 @@ export function slots(type,shift=0){
     if(-20*j+a[1]<-240||-20*j+b[1]>0)continue
     if(i+a[0]<Math.min(0,shift)-120||i+b[0]>Math.max(0,shift)+120)continue
     let here=0,across=0
-    for(const pin of pegs){
-      const x=i+pin
-      if((x+(j%2?0:20))%40!==0)continue
+    for(let n=0;n<pegs.length;n++){
+      const x=i+pegs[n], row=j-(pegY?.[n]??0)/20
+      if(!Number.isInteger(row)||row<1||row>11||(x+(row%2?0:20))%40!==0)continue
       if(Math.abs(x)<=100)here++
       else if(shift&&Math.abs(x-shift)<=100)across++
     }
@@ -138,9 +144,10 @@ export function supports(s,o){
   const base=byId(s,o.parent),other=byId(s,o.peer)
   if(!base)return []
   const shift=other?(other.u-base.u)*sign(base):0
-  return spec(o).pegs.map(pin=>{
+  const {pegs,pegY}=spec(o)
+  return pegs.map((pin,n)=>{
     const x=o.hx+pin
-    return {board:Math.abs(x)>100?o.peer:o.parent,hx:Math.abs(x)>100?x-shift:x,hy:o.hy}
+    return {board:Math.abs(x)>100?o.peer:o.parent,hx:Math.abs(x)>100?x-shift:x,hy:o.hy+(pegY?.[n]??0)}
   })
 }
 export function joins(s){
@@ -150,7 +157,7 @@ export function joins(s){
 }
 export const printable=s=>s.items.filter(o=>kind(o)!=='prop').concat(joins(s))
 export function problem(s){
-  const {width,depth,side,wing}=s.desk, boxes=[]
+  const {width,depth,side,wing}=s.desk, boxes=[], occupied=new Map()
   for(const [k,label,lo,hi] of fields)if(!Number.isFinite(s.desk[k])||!within(s.desk[k],lo,hi))return label+'需在 '+lo+'–'+hi+' mm 之间'
   if(side-depth<240||width-wing<240)return '转角两边需各留出至少 240 mm'
   for(const o of s.items){
@@ -165,6 +172,12 @@ export function problem(s){
         offset=240*Math.sign(other.u-base.u)*sign(base)
       }
       if(!slots(o,offset).some(a=>a.hx===o.hx&&a.hy===o.hy))return title+'需要完整且匹配的孔位'
+      // 板内结构未计入碰撞框，逐孔检查也能阻止下定位销和另一件共用同一孔。
+      for(const pin of supports(s,o)){
+        const hole=pin.board+'/'+pin.hx+'/'+pin.hy
+        if(occupied.has(hole))return title+'与'+occupied.get(hole)+'的孔位重叠'
+        occupied.set(hole,title)
+      }
     }else if(k==='rail'){
       if(!['side','main'].includes(o.wall)||!Number.isFinite(o.u)||!within(o.u,26+dim(o)[0]/2,railLength(s,o.wall)-20-dim(o)[0]/2))return title+'超出滑槽'
     }else if(!isDesk(o)||!Number.isFinite(o.x)||!Number.isFinite(o.z))return '无效的桌面位置'
@@ -207,7 +220,7 @@ export function pegSnap(s,o,p,hx,hy,auto=false,mode=s.singleOnly?'single':'both'
   const dist=a=>Math.hypot(a.hx-hx,a.hy-hy)
   const options=[]
   if(mode!=='cross')for(const a of slots(o))options.push({...a,peer:undefined})
-  if(mode!=='single'&&spec(o).pegs.length>1){
+  if(mode!=='single'&&canSpan(o)){
     for(const shift of [-240,240]){
       const peer=neighbor(s,p,shift)
       if(peer)for(const a of slots(o,shift))options.push({...a,peer:peer.id})

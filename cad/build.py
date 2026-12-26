@@ -15,7 +15,7 @@ TITLES = dict(board='洞洞板',join='背柱连接片',cable='HDMI 理线夹',lo
               bin='挂式收纳盒',shelf='悬挂托盘',hook='单孔挂钩',rack='开发板分类架',tray='分格收纳盘',stand='笔记本立架',
               paper='壁挂抽纸盒',phone='手机充电座',glasses='眼镜架',duct='拼接走线槽',comb='六路分线梳',
               reel='余线绕线器',dock='线头停靠座',bits='精密工具架',mail='便签信件袋',bridge='宽幅陈列架',
-              novosns='Novosns 铭牌')
+              novosns='Novosns 铭牌',shorthook='双孔短挂钩')
 # 仅作工程投影，使用正交相机和深度缓冲。打印态的底面用深蓝标出接触区域。
 @njit
 def raster(pix, depth, triangles, colors):
@@ -84,7 +84,7 @@ def verify(m,k):
 def run():
     ap=argparse.ArgumentParser()
     ap.add_argument('--export',action='store_true')
-    ap.add_argument('--modules',nargs='+',default=['rail','peg','desk','living','routing','studio','novosns'])
+    ap.add_argument('--modules',nargs='+',default=['rail','peg','desk','living','routing','studio','novosns','shorthook'])
     a=ap.parse_args()
     OUT.mkdir(exist_ok=True)
     PRE.mkdir(exist_ok=True)
@@ -105,6 +105,10 @@ def run():
             data[k]=dict(name=TITLES[k],rot=rot.tolist(),delta=delta.tolist(),bounds=m.bounds.round(4).tolist(),
                          size=p.extents.round(3).tolist(),volume=round(p.volume,3),area0=round(contact,2),
                          faces=len(p.faces),notes=mod.NOTES[k],pegs=getattr(mod,'PEGS',{}).get(k,[]))
+            if k in getattr(mod, 'PEG_Y', {}):
+                offsets = mod.PEG_Y[k]
+                assert len(offsets) == len(data[k]['pegs'])
+                data[k]['pegY'] = offsets
             if not a.export:
                 colors=mod.preview_colors(p) if hasattr(mod, 'preview_colors') else None
                 images[k]=card(k,m,p,colors)

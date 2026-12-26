@@ -190,6 +190,16 @@
     "warnings": []
   },
   {
+    "model": "shorthook.stl",
+    "layers": 24,
+    "warnings": []
+  },
+  {
+    "model": "shorthook_ed8b36.3mf",
+    "layers": 24,
+    "warnings": []
+  },
+  {
     "model": "stand.stl",
     "layers": 340,
     "warnings": []

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {fresh,item,slots,problem,validated,printable,byId,catalog,placedState,railSnap,pegSnap,joinedGroup,swapMount,supports,autoPlace,joins} from '../src/rules.js'
+import {fresh,item,slots,problem,validated,printable,byId,catalog,placedState,railSnap,pegSnap,joinedGroup,swapMount,supports,autoPlace,joins,canSpan} from '../src/rules.js'
 import {layout} from '../src/layouts.js'
-const pieces=Object.keys(catalog).filter(k=>catalog[k].pegs?.length>1)
+const pieces=Object.keys(catalog).filter(k=>catalog[k].kind==='peg'&&canSpan({type:k}))
 assert.equal(pieces.length,11)
+assert(!canSpan(item('shorthook')))
 assert.deepEqual(catalog.novosns.pegs,[-40,40])
 for(const wall of ['main','side'])for(const dir of [-1,1]){
   const a=item('board',{wall,u:740}),b=item('board',{wall,u:740+dir*(wall==='side'?-240:240)})
@@ -38,6 +39,11 @@ for(const wall of ['main','side'])for(const dir of [-1,1]){
     assert(!pegSnap({...s,singleOnly:true},o,a,dir*120,-100)?.peer)
   }
   assert(!pegSnap(s,item('hook'),a,dir*120,-100)?.peer)
+  const short=pegSnap(s,item('shorthook'),a,dir*120,-100)
+  assert(short&&!short.peer)
+  assert.equal(slots('shorthook',dir*240).length,0)
+  assert(!swapMount(placedState(s,short),short))
+  assert.throws(()=>validated(placedState(s,{...short,peer:b.id})),/完整/)
 }
 for(const [k,n] of [['studio',27],['cables',11]]){
   const s=layout(k)

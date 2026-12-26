@@ -32,7 +32,7 @@ export function assembly(raw){
   txt(R,55,`主桌 ${fmt(d.width)} × ${fmt(d.depth)}     /     左翼 ${fmt(d.side)} × ${fmt(d.wing)}`,18,ink,600,'end')
   txt(R,80,`桌高 ${fmt(d.height)}     ·     滑槽离桌 ${fmt(d.rail)}     ·     尺寸单位 mm`,16,muted,400,'end')
   rect(L,101,R-L,75,10,'#eff5f4')
-  txt(L+20,130,'正对隔板读图。滑槽以两桌内角为 0，按各件中心定位。洞洞板 240 × 240，孔距横 40、纵 20，隔行错位 20。',17,ink,600)
+  txt(L+20,130,'正对隔板读图。滑槽以两桌内角为 0，按各件中心定位。洞洞板 240 × 240，同排、同列孔距 40，相邻排高差 20、横向错开 20。',17,ink,600)
   txt(L+20,158,'圆点为实际挂孔，同号同时插入。孔位表从板顶向下量行高，从各板左边向右量孔心。橙色代表跨板，绿色短片装在背面。',16,muted)
   y=212
   let pinIndex=0, jointIndex=0
@@ -80,21 +80,22 @@ export function assembly(raw){
     }
     for(const o of pegs){
       const code=String(++pinIndex), col=o.peer?orange:green
-      const points=supports(s,o), b=base-o.hy*k, groups=new Map()
-      const xs=points.map(p=>{
+      const points=supports(s,o), groups=new Map()
+      const coords=points.map(p=>{
         const board=boards.get(p.board)
-        if(!groups.has(board.code))groups.set(board.code,[])
-        groups.get(board.code).push(fmt(p.hx+120))
-        return board.x+p.hx*k
+        if(!groups.has(board.code))groups.set(board.code,new Set())
+        groups.get(board.code).add(fmt(p.hx+120))
+        return [board.x+p.hx*k,base-p.hy*k]
       })
-      line(xs[0],b,xs.at(-1),b,col,2.5)
+      line(...coords[0],...coords.at(-1),col,2.5)
       const r=Math.min(10,12*k), f=Math.min(12,r*(code.length>2?.9:1.32))
-      for(const x of xs){
+      for(const [x,b] of coords){
         dot(x,b,r,col)
         txt(x,b+f*.34,code,f,'#fff',700,'middle')
       }
-      const info=[...groups].map(([board,v])=>board+'  '+v.join(' / ')).join('    +    ')
-      rows.push({o,code,col,info:'下 '+fmt(-o.hy)+'     '+info})
+      const heights=[...new Set(points.map(p=>fmt(-p.hy)))]
+      const info=[...groups].map(([board,v])=>board+'  '+[...v].join(' / ')).join('    +    ')
+      rows.push({o,code,col,info:'下 '+heights.join(' / ')+'     '+info})
     }
     const height=boards.size?240:Math.max(42,...rails.map(o=>-catalog[o.type].bounds[0][1]))
     y=base+Math.max(44,height*k)+(joints.length?43:17)

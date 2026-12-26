@@ -7,7 +7,7 @@ for(const [key,value] of Object.entries(catalog))if(value.kind!=='prop')archive[
 const r=await build({entryPoints:['src/export.js'],format:'esm',bundle:true,write:false,define:{__STLS__:JSON.stringify(archive)}})
 const {printPackage}=await import('data:text/javascript;base64,'+Buffer.from(r.outputFiles[0].contents).toString('base64'))
 const s=example()
-for(const t of ['stand','hook','loop','cable','board','board','board','board','paper','phone','glasses','mail','bits','bridge','reel','comb','dock','duct','novosns']){
+for(const t of ['stand','hook','loop','cable','board','board','board','board','paper','phone','glasses','mail','bits','bridge','reel','comb','dock','duct','novosns','shorthook']){
  const a=autoPlace(s,item(t))
  if(!a)throw Error("未能放置 "+t)
  s.items.push(a)

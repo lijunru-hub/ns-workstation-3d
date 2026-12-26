@@ -3,7 +3,7 @@ import {assembly} from './assembly.js'
 import {layout} from './layouts.js'
 import {Sparkles,Cable,Eye,EyeOff,Layers,Link2,Unlink,Pencil,Undo2,Redo2,FolderOpen,Save,Download,Search,X,Box,Monitor,LayoutTemplate,CircleHelp,Boxes,SlidersHorizontal,Plus,Minus,Scan,Grid2x2,Trash2,MousePointer2,Mouse,Hand,Magnet,ChevronDown,Focus,Copy,RotateCw,Palette,Check,ArrowRightLeft,FlipHorizontal2} from 'lucide'
 import thumbs from './thumbs.json'
-import {catalog,spec,resizePaper,kind,isDesk,dim,types,byId,clone,fresh,item,joins,printable,validated,example,autoPlace,problem,fields,clamp,railSnap,mountedOn,swapMount,placedState,joinedGroup} from './rules.js'
+import {catalog,spec,resizePaper,kind,isDesk,dim,types,byId,clone,fresh,item,joins,printable,validated,example,autoPlace,problem,fields,clamp,railSnap,mountedOn,swapMount,placedState,joinedGroup,canSpan,supports} from './rules.js'
 import {stage} from './stage.js'
 import {download,printPackage,groups,partFile} from './export.js'
 
@@ -92,6 +92,10 @@ function remove(o){
 }
 function select(o){selected=o?.id||null;render()}
 function focus(o){viewer.focus(o);refreshTabs()}
+const directDownload={
+  novosns:{label:'铭牌',button:'badgeStl',save:'saveBadge'},
+  shorthook:{label:'挂钩',button:'shortHookStl',save:'saveShortHook'}
+}
 function add(type,copy){
   const o=item(type,copy?{color:copy.color,tint:copy.tint,r:copy.r,portrait:copy.portrait,...(copy.pack?{pack:copy.pack.slice()}:{})}:{}),placed=autoPlace(state,o,selected)
   if(placed){
@@ -100,7 +104,7 @@ function add(type,copy){
     if(viewer.mode==='wall'&&kind(o)==='peg')look('wall')
     else if(viewer.mode!=='all')look('all')
   }else if(kind(o)==='peg'&&!state.items.some(p=>p.type==='board')){
-    if(type==='paper'||type==='bridge'||type==='novosns')offerBoard(o)
+    if(type==='paper'||type==='bridge'||directDownload[type])offerBoard(o)
     else toast('请先把洞洞板放到任一侧滑槽上')
   }
   else toast('没有找到合适空位，请腾出空间或手动拖入')
@@ -110,9 +114,9 @@ function savePart(o,usePreviewColors){
   download(part.filename,part.bytes)
 }
 function offerBoard(o,replaceId){
-  const badge=o.type==='novosns'
-  const single=badge?`<img src="${thumbs[o.type]}" alt="Novosns 铭牌换色效果" style="width:210px;display:block;margin:auto"><p>${catalog[o.type].notes}</p><button type="button" id="badgeStl">${icon('Download')}只下载铭牌 STL</button>`:''
-  promptBox(badge?catalog[o.type].name:'搭配洞洞板',single+`<p>工位上还没有洞洞板。可一起添加原板和${catalog[o.type].name}，之后能继续拖动。</p>`,()=>{
+  const direct=directDownload[o.type],c=catalog[o.type]
+  const single=direct?`<img src="${thumbs[o.type]}" alt="${o.type==='novosns'?'Novosns 铭牌换色效果':c.name}" style="width:210px;display:block;margin:auto"><p>${c.notes}</p><button type="button" id="${direct.button}">${icon('Download')}只下载${direct.label} STL</button>`:''
+  promptBox(direct?c.name:'搭配洞洞板',single+`<p>工位上还没有洞洞板。可一起添加原板和${c.name}，之后能继续拖动。</p>`,()=>{
     const base={...state,items:state.items.filter(p=>p.id!==replaceId)}
     const b=autoPlace(base,item('board'))
     if(!b)throw Error('滑槽没有足够的空间')
@@ -120,7 +124,7 @@ function offerBoard(o,replaceId){
     if(!p)throw Error('这块板前有物品遮挡')
     commit(placedState(tmp,p),p.id);look('wall');$('library').classList.remove('open')
   },'一起添加')
-  if(badge)$('badgeStl').onclick=()=>savePart(o,false)
+  if(direct)$(direct.button).onclick=()=>savePart(o,false)
 }
 function mountTissue(o){
   const base={...state,items:state.items.filter(p=>p.id!==o.id)}
@@ -139,7 +143,7 @@ function configurePaper(o){
 }
 const collections=[
  ['安装基础',['board','join']],
- ['板挂收纳',['paper','bridge','phone','glasses','bin','bits','mail','shelf','hook','novosns']],
+ ['板挂收纳',['paper','bridge','phone','glasses','bin','bits','mail','shelf','hook','shorthook','novosns']],
  ['理线系统',['duct','comb','reel','dock','cable','loop']],
  ['桌面收纳',['rack','tray','stand']]
 ]
@@ -171,7 +175,7 @@ $('list').onchange=e=>{
     const next=clone(state)
     if(e.target.checked)delete next.singleOnly
     else next.singleOnly=true
-    commit(next,selected);toast(state.singleOnly?'新放置的配件只吸附到单板':'多钩配件可吸附到拼缝两侧')
+    commit(next,selected);toast(state.singleOnly?'新放置的配件只吸附到单板':'横向多钩配件可吸附到拼缝两侧')
   }
 }
 $('filters').onclick=e=>{
@@ -218,7 +222,9 @@ function info(){
   panel.hidden=!o
   if(!o)return
   const c=spec(o),k=c.kind,desk=isDesk(o),screen=o.type.startsWith('screen')
-  const location=k==='peg'?(o.peer?'跨板 · '+c.pegs.length+' 钩 · ':'单板 · ')+o.hx+' / '+(-o.hy)+' mm':k==='rail'?(o.wall==='side'?'侧桌':'主桌')+'滑槽 · 距转角 '+o.u+' mm':'桌面 · '+o.x+' / '+o.z+' mm'
+  const saveId=o.type==='paper'?'savePaper':directDownload[o.type]?.save
+  const location=c.pegY?'距板左 '+(120+o.hx)+' mm · 距顶 '+supports(state,o).map(p=>-p.hy).join(' / ')+' mm':
+    k==='peg'?(o.peer?'跨板 · '+c.pegs.length+' 钩 · ':'单板 · ')+o.hx+' / '+(-o.hy)+' mm':k==='rail'?(o.wall==='side'?'侧桌':'主桌')+'滑槽 · 距转角 '+o.u+' mm':'桌面 · '+o.x+' / '+o.z+' mm'
   panel.innerHTML=`<div class="row"><h3>${c.name}</h3><button class="icon" title="取消选择" id="deselect">${icon('X')}</button></div>
   <div class="size">${dim(o).map(v=>+v.toFixed(1)).join(' × ')} mm</div>
   <p>${location}<br>${c.desc}</p>
@@ -228,10 +234,10 @@ function info(){
   <div class="toolrow">
   <button id="focus">${icon('Focus')}聚焦</button><button id="copy">${icon('Copy')}复制</button>
   <button id="del">${icon('Trash2')}删除</button>
-  ${o.type==='paper'||o.type==='novosns'?`<button id="${o.type==='paper'?'savePaper':'saveBadge'}" data-save-part>${icon('Download')}下载 ${o.tint||state.usePreviewColors?'3MF':'STL'}</button>`:''}
+  ${saveId?`<button id="${saveId}" data-save-part>${icon('Download')}下载 ${o.tint||state.usePreviewColors?'3MF':'STL'}</button>`:''}
   ${o.pack?'<button id="originalPaper">恢复原版</button>':''}
   ${o.type==='tissue'?'<button id="hang">'+icon('Layers')+'改为壁挂抽纸盒</button>':''}
-  ${k==='peg'&&c.pegs.length>1?'<button id="cross">'+icon(o.peer?'Unlink':'Link2')+(o.peer?'移回单板':'跨板安装')+'</button>':''}
+  ${k==='peg'&&canSpan(o)?'<button id="cross">'+icon(o.peer?'Unlink':'Link2')+(o.peer?'移回单板':'跨板安装')+'</button>':''}
   ${o.type==='board'&&joinedGroup(state,o.id).size>1?'<small class="muted">跨板配件连接的板会一起移动</small>':''}
   ${desk?'<button id="rotate">'+icon('RotateCw')+'旋转 90°</button>':''}
   ${screen?'<button id="portrait">'+icon('FlipHorizontal2')+(o.portrait?'切换横屏':'切换竖屏')+'</button>':''}
@@ -373,7 +379,7 @@ $('dimensions').onclick=()=>{
 }
 $('help').onclick=()=>{promptBox('操作说明',`<h3>添加与移动</h3><p>点击模型自动找空位，或按住卡片拖入工位。先放洞洞板，再将配件拖到板上。板和配件一起移动，两块板靠齐会自动增加背柱连接片。右侧面板可调色、旋转和删除。</p>
 <h3>定制纸盒</h3><p>点击模型库里的壁挂抽纸盒，按整包实测值填写长、宽、高。勾选颜色后可单独下载 3MF，也可直接下载 STL。拖动卡片放置原版，选中挂架后可随时定制。</p>
-<h3>跨板与理线</h3><p>把多钩件拖到两块贴齐板的中缝，或选中配件后点「跨板安装」。移动一块板时，跨板件连接的各板一起移动。关闭「允许跨板」可限制新摆放。右栏眼睛切换装入效果。线槽支持连排，分线梳与桌上停靠座同向对齐会显示示意线。</p>
+<h3>跨板与理线</h3><p>把横向多钩件拖到两块贴齐板的中缝，或选中配件后点「跨板安装」。双孔短挂钩用同一块板上的上下两孔。移动一块板时，跨板件连接的各板一起移动。关闭「允许跨板」可限制新摆放。右栏眼睛切换装入效果。线槽支持连排，分线梳与桌上停靠座同向对齐会显示示意线。</p>
 <h3>查看细节</h3><p>拖动空白处旋转，滚轮缩放，右键拖动平移。双击物品聚焦，双击空白处恢复全景。触屏可双指缩放。按 Delete 删除选中物，Ctrl Z 撤销。</p>
 <h3>带走方案</h3><p>保存配置下载 JSON 文件，导入后可以继续编辑。打印包按型号和颜色合并，默认色导出 STL，指定色导出 3MF。摆件只进入配置。ZIP 中的 assembly.svg 标出安装位置和挂钩孔位。</p><button type="button" id="legacy">载入上一版双屏示例</button>`,null,'知道了')
   $('legacy').onclick=()=>{modal.close();$('example').click()}

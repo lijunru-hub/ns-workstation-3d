@@ -16,8 +16,11 @@ with tempfile.TemporaryDirectory() as work:
             path=Path(work)/'part.gcode'
             cmd=[EXE,'--export-gcode','--center','128,128','--bed-shape','0x0,256x0,256x256,0x256',
                  '--nozzle-diameter','0.4','--layer-height','0.2','--first-layer-height','0.2',
-                 '--perimeters','4','--fill-density','20%','--brim-width',{'cable':'6','duct':'8','mail':'5'}.get(key,'0'),
+                 '--perimeters','4','--fill-density','100%' if key=='shorthook' else '20%',
+                 '--brim-width',{'cable':'6','duct':'8','mail':'5'}.get(key,'0'),
                  '--output',str(path)]
+            if key == 'shorthook':
+                cmd += ['--fill-pattern', 'rectilinear']
             if key.startswith('paper_') or key in ('board','bin','shelf','paper','phone','glasses','bridge','bits','mail','comb','reel','novosns'):
                 cmd+=['--support-material','--support-material-threshold','36']
             proc=subprocess.run(cmd+[str(src)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

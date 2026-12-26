@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import {fresh,slots,dim,catalog,item,autoPlace,validated,problem,example,railSnap,deskSnap,pegSnap,pose,joins,printable,clone} from '../src/rules.js'
+import {fresh,slots,dim,catalog,item,autoPlace,validated,problem,example,railSnap,deskSnap,pegSnap,pose,joins,printable,clone,supports,placedState} from '../src/rules.js'
+import {assembly} from '../src/assembly.js'
 
 assert.equal(slots('hook').length,55)
 for(const type of ['hook','bin','shelf','novosns']){
@@ -13,6 +14,35 @@ for(const type of ['hook','bin','shelf','novosns']){
       assert.equal(fromLeft%40,j%2?0:20)
     }
   }
+}
+// 上孔为定位基准，下孔必须在同一列，距上孔 40 mm。末两排仅能作为下孔。
+assert.deepEqual(catalog.shorthook.pegs,[0,0])
+assert.deepEqual(catalog.shorthook.pegY,[0,-40])
+assert.equal(catalog.shorthook.color,'#ed8b36')
+assert.equal(slots('shorthook').length,49)
+for(const wall of ['main','side']){
+  const board=item('board',{wall,u:560}), blank=placedState(fresh(),board)
+  for(const {hx,hy} of slots('shorthook')){
+    const hook=pegSnap(blank,item('shorthook'),board,hx,hy)
+    assert.deepEqual(supports(blank,hook),[hy,hy-40].map(y=>({board:board.id,hx,hy:y})))
+    assert(Math.abs(hx)<=100&&hy>=-180&&hy<=-20)
+    assert.equal((hx+120)%40,hy%40===0?20:0)
+  }
+  const hook=item('shorthook',{parent:board.id,hx:-20,hy:-40})
+  const mounted=placedState(blank,hook)
+  assert.deepEqual(validated(clone(mounted)),mounted)
+  for(const hy of [-40,-80]){
+    const conflict=item('hook',{parent:board.id,hx:-20,hy})
+    assert.throws(()=>validated(placedState(mounted,conflict)),/孔位重叠/)
+    assert.throws(()=>validated(placedState(placedState(blank,conflict),hook)),/孔位重叠/)
+  }
+  assert.throws(()=>validated(placedState(blank,{...hook,hy:-200})),/完整/)
+  const drawing=assembly(mounted)
+  assert.match(drawing,/下 40 \/ 80\s+[AB]1\s+100</)
+  const markers=[...drawing.matchAll(/<circle cx="([^"]+)" cy="([^"]+)"/g)]
+  assert.equal(markers.length,2)
+  assert.equal(markers[0][1],markers[1][1])
+  assert(Math.abs((markers[1][2]-markers[0][2])-40*1152/blank.desk[wall==='main'?'width':'side'])<1e-6)
 }
 const s=fresh()
 assert(!autoPlace(s,item('bin')))

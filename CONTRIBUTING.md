@@ -15,7 +15,7 @@
 
 以新增双钩配件为例。全程使用同一个短英文型号 ID，显示名称单独维护。旧配置和导出文件名都依赖 ID。
 
-1. **定义实体。** 在 [cad/peg.py](cad/peg.py) 或同类模块顶部声明毫米尺寸。`build()` 返回以型号为键的安装态网格。同步提供 `ROT`、`NOTES` 和挂钩横向偏移 `PEGS`。在 [cad/build.py](cad/build.py) 注册 `TITLES`。新模块还需要加入默认模块列表。
+1. **定义实体。** 在 [cad/peg.py](cad/peg.py) 或同类模块顶部声明毫米尺寸。`build()` 返回以型号为键的安装态网格。同步提供 `ROT`、`NOTES` 和挂钩横向偏移 `PEGS`。挂点不在同一行时增加等长的 `PEG_Y`，向下为负，省略时各点同高。见 [双孔短挂钩](cad/shorthook.py)。在 [cad/build.py](cad/build.py) 注册 `TITLES`。新模块还需要加入默认模块列表。
 2. **核对接口。** 复用已有挂钩截面。把壁厚、夹口、圆角和打印朝向作为独立参数。承重外壳至少 1.6 mm，受力内角至少 R1，配合单边留 0.2–0.3 mm。先看等轴测、正视和首层仰视，再导出。`--modules peg` 可用于局部预览，正式 `--export` 要覆盖全部登记型号。
 3. **接入交互。** 在 [src/rules.js](src/rules.js) 的 `definitions` 选择 `peg`、`rail` 或 `desk`，配置默认色与说明。加入 [src/main.js](src/main.js) 的 `collections`。需要装入物时同步检查 [src/details.js](src/details.js) 与 [src/thumbs.js](src/thumbs.js)。仅预览的办公摆件放在 `props`，由 `furniture.js` 绘制，排除出打印清单。
 4. **补齐验证。** 更新 [tests/verify.py](tests/verify.py) 的 `PARTS` 或 `PROPS`、[全型号样例](tests/sample.mjs) 和 [切片参数](tests/slice.py)。多钩件另查 [跨板规则](tests/spans.mjs) 的数量断言与 [装配脚本](tests/spans.py) 的模块、`REQUIRED`、钩数和行号。固定件测试当前覆盖双钩、四钩，纸盒六钩另由 [fit_custom.py](tests/fit_custom.py) 验证。
@@ -39,7 +39,7 @@
 - **原板**以 [old_stl/3000.stl](old_stl/3000.stl) 为准。保留 240 × 240 mm 板面、5 mm 板厚、整孔和边缘半孔、背钩和支柱。工位尺寸可以校准，打印件保持原比例。
 - **安装态**为 X 向右、Y 向上、Z 朝人。打印态以 Z 为高度，最低点为 0。按列向量记，`p_print = rot × p_mount + delta`。网页用 `rot` 的转置还原。清单的 `size` 是打印态尺寸，碰撞框使用安装态 `bounds`。
 - **板坐标**以板顶中点为原点，`hx` 向右，`hy` 向下为负。主桌沿轨位置为 `u + hx`，侧桌为 `u − hx`，`u` 从内转角起算。`slots()` 逐钩匹配交错孔阵，`supports()` 返回每支钩实际落在哪块板。禁止把两块板的半孔当作完整承重点。
-- **跨板**要求同轨、板中心相距 240 mm。`parent` 和 `peer` 指向两块板，整个挂件仅有一条实例记录。`joinedGroup()` 让跨板件关联的板一起移动。背柱连接片由 `joins()` 按接缝推导，配置中无需手写。只靠齐而没有跨板件的两块板可分开移动。
+- **跨板**要求同轨、板中心相距 240 mm。`canSpan()` 先看挂点是否在不同列，随后逐孔检查。`shorthook` 以上孔为锚，`pegs=[0,0]` 和 `pegY=[0,-40]` 占用同列两个孔，不能跨缝。`parent` 和 `peer` 指向两块板，整个跨板件仅有一条实例记录。`joinedGroup()` 让跨板件关联的板一起移动。背柱连接片由 `joins()` 按接缝推导，配置中无需手写。只靠齐而没有跨板件的两块板可分开移动。
 - **安装验证**分两层。网页用包围盒做布局检查，实际装配用 `tests/interfaces.py`、`tests/spans.py` 和 `tests/fit_custom.py` 验证插入、下落与防脱。还需留出装卸空间并实物试装，数值结果不代表承重等级。
 
 **核对例子**　两板沿主轨左右相邻，左板上放 `hx = 120、hy = −40` 的四钩纸盒。钩偏移为 −60、−20、20、60 mm。安装图从每块板左边起量，应分别标出左板 180、220 和右板 20、60 mm。清单应有两块板、一件连片和一个纸盒，共四件。

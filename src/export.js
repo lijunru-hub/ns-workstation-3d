@@ -125,6 +125,7 @@ export function printPackage(s){
   files['README.txt']=utf('按 manifest.csv 的数量打印，打开 assembly.svg 查看挂钩孔位和安装顺序。相同型号、尺寸和颜色共用一个文件。办公摆件只记录在 layout.json。\r\n'+
     '定制抽纸盒文件名中的三个数是纸包长、宽、高，清单中列出的尺寸是打印件外形尺寸，均以 mm 计。\r\n'+
     '打印方向已设好，单位 mm。0.4 mm 喷嘴、0.2 mm 层高、4 圈壁、20% 填充起步，挂件优先 PETG，桌面件可用 PLA。具体支撑看清单。\r\n'+
+    (s.items.some(o=>o.type==='shorthook')?'双孔短挂钩用 100% 直线填充，侧放免支撑。上背扣与下定位销一起插入同列相距 40 mm 的两个整孔。\r\n':'')+
     'STL 无色。3MF 单件单色，包含标准材料显示色，切片时请核实实际耗材和颜色映射。\r\n'+
     '原板 240 × 240 mm。先试打单钩和连接片，核实挂轨上方 0.4 mm 余量。板挂件先抬高 7.2 mm，插入后下放。')
   return zipSync(files,{level:5})

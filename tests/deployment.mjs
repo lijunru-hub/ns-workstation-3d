@@ -58,6 +58,35 @@ try {
       assert.equal(color.suggestedFilename(),'novosns_eab640.3mf')
       const xml=unzipSync(readFileSync(await color.path()))['3D/3dmodel.model']
       assert.match(new TextDecoder().decode(xml),/displaycolor="#EAB640FF"/)
+      await page.click('#clear')
+      await page.click('#ok')
+      // 从模型库按名称查找，确保用户能从板挂分类找到入口。
+      await page.click('[data-group=peg]')
+      await page.click('#search')
+      await page.fill('#query','双孔')
+      const card=page.locator('#list [data-type=shorthook]')
+      assert(await card.isVisible())
+      assert.match(await card.innerText(),/双孔短挂钩/)
+      await card.click()
+      const direct=page.waitForEvent('download')
+      await page.click('#shortHookStl')
+      const hook=await direct
+      assert.equal(hook.suggestedFilename(),'shorthook.stl')
+      assert.equal(digest(readFileSync(await hook.path())),digest(readFileSync('models/shorthook.stl')))
+      assert.equal(await page.textContent('#nprint'),'0')
+      await page.click('#ok')
+      assert.equal(await page.textContent('#nprint'),'2')
+      assert.match(await page.textContent('#inspector'),/距顶 \d+ \/ \d+ mm/)
+      assert.equal(await page.locator('#cross').count(),0)
+      await page.click('[data-type=shorthook]')
+      assert.equal(await page.textContent('#nprint'),'3')
+      await page.click('[data-color="#63b28e"]')
+      const shortColor=page.waitForEvent('download')
+      await page.click('#saveShortHook')
+      const output=await shortColor
+      assert.equal(output.suggestedFilename(),'shorthook_63b28e.3mf')
+      const model=unzipSync(readFileSync(await output.path()))['3D/3dmodel.model']
+      assert.match(new TextDecoder().decode(model),/displaycolor="#63B28EFF"/)
     }
     if(uri==='/studio/')assert.equal(await page.textContent('#nprint'),'27')
     if(uri==='/paper/'){
