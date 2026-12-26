@@ -35,7 +35,7 @@ with (models/'catalog.csv').open('w',newline='',encoding='utf-8-sig') as f:
     for key,meta in json.loads((models/'manifest.json').read_text(encoding='utf-8')).items():
         color=next((models/'color').glob(key+'_*.3mf'))
         writer.writerow([meta['name'],' × '.join(f'{n:g}' for n in meta['size']),key+'.stl','color/'+color.name,meta['notes']])
-files=['index.html','焕新工位.html','抽纸盒定制.html','README.md','Dockerfile','compose.yaml','nginx.conf','.dockerignore','.gitattributes','build.mjs','thumbs.mjs','package.json','package-lock.json','.gitignore',
+files=['index.html','焕新工位.html','抽纸盒定制.html','README.md','CONTRIBUTING.md','docs/deployment.md','Dockerfile','compose.yaml','nginx.conf','.dockerignore','.gitattributes','build.mjs','thumbs.mjs','package.json','package-lock.json','.gitignore',
        'preview/paper-editor.png','preview/paper-back.png','preview/paper-mobile.png',
        'preview/paper-sizes.png','preview/paper_150x90x65.png','preview/studio.png','preview/cables.png','preview/wall.png',
        'old_stl/3000.stl','preview/workspace.png','preview/example.png','preview/all.png','preview/mobile.png',
