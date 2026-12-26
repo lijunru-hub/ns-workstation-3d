@@ -103,6 +103,16 @@ def check():
             assert key not in found
             obj = solid(meshes[key], module.ROT[key])
             check_span(key, xs, obj, panels, link)
+            if key == "novosns":
+                # 单板距顶 100 的同排两个整孔，和装板效果图位置一致。
+                steps = path(100)
+                gap = min(board.min_gap(obj.translate(delta), 0.5) for delta in steps)
+                assert gap > STEP/2 + EPS
+                seated = obj.translate(steps[-1])
+                assert abs((board ^ seated).volume()) < EPS
+                assert 0.20 <= board.min_gap(seated, 1) <= 0.30
+                assert (board ^ seated.translate((0, 0, PULL))).volume() > 0.01
+                print(f"铭牌单板  路径 {len(steps)} 点  最小采样间隙 {gap:.3f} mm  防脱通过")
             if key == "paper":
                 check_paper(obj)
             found.add(key)

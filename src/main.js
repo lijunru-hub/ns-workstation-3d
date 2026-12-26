@@ -111,7 +111,7 @@ function savePart(o,usePreviewColors){
 }
 function offerBoard(o,replaceId){
   const badge=o.type==='novosns'
-  const single=badge?`<img src="${thumbs[o.type]}" alt="" style="width:210px;display:block;margin:auto"><p>${catalog[o.type].notes}</p><button type="button" id="badgeStl">${icon('Download')}只下载铭牌 STL</button>`:''
+  const single=badge?`<img src="${thumbs[o.type]}" alt="Novosns 铭牌换色效果" style="width:210px;display:block;margin:auto"><p>${catalog[o.type].notes}</p><button type="button" id="badgeStl">${icon('Download')}只下载铭牌 STL</button>`:''
   promptBox(badge?catalog[o.type].name:'搭配洞洞板',single+`<p>工位上还没有洞洞板。可一起添加原板和${catalog[o.type].name}，之后能继续拖动。</p>`,()=>{
     const base={...state,items:state.items.filter(p=>p.id!==replaceId)}
     const b=autoPlace(base,item('board'))
