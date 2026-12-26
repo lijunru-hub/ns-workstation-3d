@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>桌面工坊 · 工位设计器</title>
+<style>/*stylesheet*/</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" width="35" height="35" fill="none" aria-hidden="true">
+     <path d="M18 1 34 9.5 18 18 2 9.5Z" fill="#5589ff"/><path d="M2 12.5l14.5 7.7V35L2 27.3Z" fill="#2864ef"/><path d="M19.5 20.2 34 12.5v6.2l-9 4.8v3.1l9-4.8v5.5L19.5 35Z" fill="#1747bf"/>
+    </svg>
+    <b>桌面工坊</b>
+  </div>
+  <i class="divider"></i>
+  <div class="project"><button id="rename" title="修改方案名称"><span id="title">我的工位</span><i data-i="Pencil"></i></button></div>
+  <div class="history">
+   <button class="icon" id="undo" title="撤销  Ctrl Z" disabled data-i="Undo2"></button>
+   <button class="icon" id="redo" title="重做  Ctrl Y" disabled data-i="Redo2"></button>
+  </div>
+  <div class="actions">
+    <button id="open" class="ghost" title="导入 JSON 配置"><i data-i="FolderOpen"></i><span>导入配置</span></button>
+    <button id="save" class="ghost" title="保存 JSON 配置"><i data-i="Save"></i><span>保存配置</span></button>
+    <button id="export" class="primary"><i data-i="Download"></i><span>导出打印包</span><b id="nprint" hidden></b></button>
+  </div>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <aside id="library">
+    <div class="intro">
+      <div class="heading"><h1>模型库</h1>
+        <button id="search" title="搜索模型" class="icon" data-i="Search"></button>
+        <button id="hideLibrary" class="icon smallOnly" title="收起" data-i="X"></button>
+      </div>
+      <input id="query" type="search" placeholder="搜索模型名称" hidden>
+      <nav id="categories" class="seg">
+        <button data-tab="print" class="active"><i data-i="Box"></i>打印模型</button>
+        <button data-tab="prop"><i data-i="Monitor"></i>办公摆件</button>
+      </nav>
+      <div id="filters"><button class="active" data-group="all">全部</button><button data-group="peg">板挂</button><button data-group="wire">理线</button><button data-group="rail">滑槽</button><button data-group="desk">桌面</button></div>
+    </div>
+    <div id="list"></div>
+    <div id="sidefoot">
+      <button id="studio" title="载入双屏收纳与纸巾架方案"><i data-i="Sparkles"></i>一键布置</button>
+      <button id="cables" title="载入理线工作站"><i data-i="Cable"></i>理线方案</button>
+      <button id="example" hidden><i data-i="LayoutTemplate"></i>载入示例布局</button>
+      <button id="help" class="icon" title="操作说明" data-i="CircleHelp"></button>
+    </div>
+  </aside>
+  <section id="viewport" aria-label="三维工位">
+    <canvas id="scene" aria-label="工位搭建区域"></canvas>
+    <svg id="snaplines"></svg>
+    <div id="controls">
+      <button id="showLibrary" class="float smallOnly"><i data-i="Boxes"></i>模型库</button>
+      <nav id="views" class="float seg">
+        <button data-view="all" class="active"><i data-i="Box"></i>全景</button>
+        <button data-view="wall" id="wallView" title="聚焦洞洞板并隐藏前方的摆件">收纳墙</button>
+        <button data-view="main">主桌</button>
+        <button data-view="side">侧桌</button>
+        <button data-view="top">俯视</button>
+      </nav>
+      <button class="float" id="dimensions" title="工位尺寸"><i data-i="SlidersHorizontal"></i><span>工位尺寸</span></button>
+    </div>
+    <div id="tools" class="float">
+      <button id="zoomIn" class="icon" title="放大" data-i="Plus"></button>
+      <button id="zoomOut" class="icon" title="缩小" data-i="Minus"></button>
+      <i class="divider"></i>
+      <button id="fit" class="icon" title="恢复全景" data-i="Scan"></button>
+      <button id="loaded" class="icon on" title="显示或隐藏纸巾、线材和工具等使用效果" data-i="Eye"></button>
+      <button id="grid" class="icon on" title="切换网格" data-i="Grid2x2"></button>
+      <button id="clear" class="icon" title="清空工位" data-i="Trash2"></button>
+    </div>
+    <div id="viewnote" hidden></div>
+    <svg id="axis" viewBox="0 0 72 72"></svg>
+    <div id="guide">
+      <span><i data-i="MousePointer2"></i>拖动旋转</span><b></b>
+      <span><i data-i="Mouse"></i>滚轮缩放</span><b></b>
+      <span><i data-i="Hand"></i>右键平移</span>
+    </div>
+    <div id="snap"><i data-i="Magnet"></i><span>自动吸附</span></div>
+    <section id="inspector" class="float" hidden></section>
+    <div role="status" id="toast" hidden></div>
+    <div id="dragtag" hidden></div>
+  </section>
+</main>
+<dialog id="modal"><form id="form"><div class="dlgHead"><h2></h2><button type="button" id="close" class="icon" data-i="X" title="关闭"></button></div><div id="content"></div><div id="dlgBtns"><button id="cancel" type="button">取消</button><button class="primary" id="ok">确定</button></div></form></dialog>
+<script>/*bundle*/</script>
+</body></html>

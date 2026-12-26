@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "desk": {
+    "width": 1600,
+    "side": 1600,
+    "depth": 700,
+    "wing": 600,
+    "height": 740,
+    "rail": 400
+  },
+  "items": [
+    {
+      "id": "imy3vlxuba",
+      "type": "board",
+      "color": "#efb449",
+      "tint": true,
+      "r": 0,
+      "u": 550,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlxubb",
+      "type": "board",
+      "color": "#f3f2ec",
+      "tint": true,
+      "r": 0,
+      "u": 790,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlxubc",
+      "type": "board",
+      "color": "#6488dc",
+      "tint": false,
+      "r": 0,
+      "u": 1030,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlxubd",
+      "type": "bin",
+      "color": "#69ac93",
+      "tint": false,
+      "r": 0,
+      "parent": "imy3vlxuba",
+      "hx": 20,
+      "hy": -60
+    },
+    {
+      "id": "imy3vlxube",
+      "type": "shelf",
+      "color": "#df9177",
+      "tint": false,
+      "r": 0,
+      "parent": "imy3vlxubb",
+      "hx": 20,
+      "hy": -120
+    },
+    {
+      "id": "imy3vlxubf",
+      "type": "hook",
+      "color": "#e5ac51",
+      "tint": false,
+      "r": 0,
+      "parent": "imy3vlxubb",
+      "hx": 40,
+      "hy": -60
+    },
+    {
+      "id": "imy3vlxubg",
+      "type": "loop",
+      "color": "#7193ac",
+      "tint": false,
+      "r": 0,
+      "u": 1200,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlxubh",
+      "type": "cable",
+      "color": "#edab41",
+      "tint": false,
+      "r": 0,
+      "u": 413,
+      "wall": "main"
+    },
+    {
+      "id": "imy3vlxubi",
+      "type": "screen27",
+      "color": "#394251",
+      "tint": false,
+      "r": 0,
+      "x": 775,
+      "z": 155
+    },
+    {
+      "id": "imy3vlxubj",
+      "type": "screen24",
+      "color": "#485364",
+      "tint": false,
+      "r": 0,
+      "x": 1295,
+      "z": 170,
+      "portrait": true
+    },
+    {
+      "id": "imy3vlxubk",
+      "type": "keys",
+      "color": "#414751",
+      "tint": false,
+      "r": 0,
+      "x": 870,
+      "z": 464
+    },
+    {
+      "id": "imy3vlxubl",
+      "type": "mouse",
+      "color": "#626877",
+      "tint": false,
+      "r": 0,
+      "x": 1150,
+      "z": 486
+    },
+    {
+      "id": "imy3vlxubm",
+      "type": "laptop",
+      "color": "#a3adb9",
+      "tint": false,
+      "r": 0,
+      "x": 322,
+      "z": 435
+    },
+    {
+      "id": "imy3vlxubn",
+      "type": "rack",
+      "color": "#769bca",
+      "tint": false,
+      "r": 1,
+      "x": 155,
+      "z": 825
+    },
+    {
+      "id": "imy3vlxubo",
+      "type": "plant",
+      "color": "#f4efe6",
+      "tint": false,
+      "r": 0,
+      "x": 130,
+      "z": 1110
+    },
+    {
+      "id": "imy3vlxubp",
+      "type": "tray",
+      "color": "#8abda9",
+      "tint": false,
+      "r": 1,
+      "x": 1465,
+      "z": 440
+    },
+    {
+      "id": "imy3vlxubq",
+      "type": "files",
+      "color": "#798aa8",
+      "tint": false,
+      "r": 1,
+      "x": 224,
+      "z": 1410
+    },
+    {
+      "id": "imy3vlxubr",
+      "type": "cup",
+      "color": "#e8ae45",
+      "tint": false,
+      "r": 0,
+      "x": 426,
+      "z": 985
+    }
+  ]
+}

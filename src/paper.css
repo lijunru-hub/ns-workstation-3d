@@ -1,0 +1,56 @@
+.tile .tweak{background:#e0edff;color:#245fcc;font-size:11px;font-weight:600;line-height:18px}
+#editPack{width:100%;height:35px;margin:0 0 10px;color:#2359cb;font-weight:600;background:#eff5ff;border:1px solid #cbdfff;font-size:13px}
+#editPack svg{width:16px}#editPack:hover{background:#e0ecff}
+#modal:has(#paperSettings){width:900px;max-width:94vw}
+#modal:has(#paperSettings) #content{max-height:calc(94dvh - 155px);scrollbar-width:thin}
+#paperSettings{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(310px,1fr);gap:24px;user-select:none}
+.pcStage{position:relative;background:radial-gradient(ellipse at center,#f9fbff,#eef3fa);border-radius:13px;display:flex;align-items:center;justify-content:space-between;flex-direction:column;overflow:hidden;padding:15px 12px 0}
+.pcStage::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#aabbce60 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(0deg,#000,transparent 80%)}
+#pcViews,#units{background:#e6ecf5;position:relative}
+#pcViews .active,#units .active{background:white;box-shadow:0 1px 3px #35496820;color:var(--blue)}
+#units button{height:27px;font-size:12px}
+#pcViews button{height:31px;font-size:12px}
+#pcCanvas{display:block;width:100%;min-height:260px;height:0;flex:1;position:relative;cursor:grab;touch-action:none}
+#pcCanvas:active{cursor:grabbing}
+.pcHint{display:block;color:#7a8ba2;font-size:12px;margin:0 0 10px;position:relative;pointer-events:none}
+.pcStats{width:calc(100% + 24px);display:flex;justify-content:space-around;align-items:center;padding:15px 0;background:#e9eff7;position:relative}
+.pcStats>div{text-align:center;font-variant-numeric:tabular-nums;flex:1}
+.pcStats>div:first-child{flex:1.4;border-right:1px solid #d3dfec}
+.pcStats small{display:block;font-size:12px;color:#60748f;margin-top:4px}
+.pcStats b{font-size:15px;color:#243d62;font-weight:650}
+.pcDrawing svg{height:107px;width:100%;display:block;margin:10px auto}
+.pcGuide,#heightHint{color:#60728a;font-size:12px}
+#packInputs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0 8px}
+#packInputs label{font-weight:600;font-size:13px}
+#packInputs span{font-size:12px;color:#808ca2;margin-left:5px;font-weight:400}
+#packInputs input{font-size:17px;font-weight:600;padding:8px 10px;margin-top:5px;line-height:1.35;font-variant-numeric:tabular-nums}
+#packInputs input:invalid{box-shadow:0 0 0 1px #bf4b51}
+.presets{display:flex;gap:7px;margin:11px 0 0}
+.presets button{font-size:12px;padding:0 8px;border:1px solid #dfe7f2;color:#44618c;height:29px;flex:1}
+.pcTone{margin:14px 0;padding-top:13px;border-top:1px solid #eaf0f6}
+.pcTone .swatches{margin:0}
+#pcPlace{background:#ecf8f5;color:#217564;font-size:12px;padding:10px 12px;border-radius:8px}
+#pcPlace.busy{color:#985016;background:#fff4dd}
+#pcPlace:empty{display:none}
+#paperFiles{margin-right:auto;display:flex;gap:8px}
+#paperFiles button{font-size:13px;color:#2458bf;border:1px solid #d8e3f6}
+#paperFiles button:disabled,#modal:has(#paperSettings) button:disabled{opacity:.45}
+#modal:has(#paperSettings) .error:empty{display:none}
+@media(max-width:770px){
+#paperSettings{grid-template-columns:1fr;gap:13px}
+#modal:has(#paperSettings){width:470px}
+#modal:has(#paperSettings) form{padding:14px}
+#modal:has(#paperSettings) #content{max-height:calc(95dvh - 152px)}
+#modal:has(#paperSettings) .dlgHead{margin-bottom:9px}
+.pcStage{padding-top:9px}
+#pcCanvas{min-height:155px;height:22vh}
+.pcStats{padding:8px 0}
+.pcStats b{font-size:13px}.pcStats small{margin-top:0;font-size:11px}
+.pcDrawing{float:left;width:36%}.pcDrawing svg{height:55px;margin:2px 0}.pcGuide{padding-top:10px;margin-left:38%}
+#packInputs{clear:both;margin:6px 0}
+.pcHint{margin-bottom:4px;font-size:11px}
+#paperFiles{gap:4px}
+#modal:has(#paperSettings) #dlgBtns{margin-top:12px;gap:5px}
+#modal:has(#paperSettings) #dlgBtns button{font-size:12px;padding:0 9px}
+}
+@media(max-width:460px){#modal:has(#paperSettings) #cancel{display:none}.pcTone .swatches{gap:5px}.pcTone .swatches button,.pcTone .swatches label{width:22px;height:22px}.presets button{font-size:11px;padding:0 5px}.pcTone b{font-size:13px}.pcControls{min-width:0}.pcStage{min-width:0}}

@@ -1,0 +1,202 @@
+[
+  {
+    "model": "bin.stl",
+    "layers": 611,
+    "warnings": []
+  },
+  {
+    "model": "bin_69ac93.3mf",
+    "layers": 611,
+    "warnings": []
+  },
+  {
+    "model": "bits.stl",
+    "layers": 168,
+    "warnings": []
+  },
+  {
+    "model": "bits_73a797.3mf",
+    "layers": 168,
+    "warnings": []
+  },
+  {
+    "model": "board.stl",
+    "layers": 104,
+    "warnings": []
+  },
+  {
+    "model": "board_6488dc.3mf",
+    "layers": 104,
+    "warnings": []
+  },
+  {
+    "model": "bridge.stl",
+    "layers": 336,
+    "warnings": []
+  },
+  {
+    "model": "bridge_688b90.3mf",
+    "layers": 336,
+    "warnings": []
+  },
+  {
+    "model": "cable.stl",
+    "layers": 292,
+    "warnings": []
+  },
+  {
+    "model": "cable_edab41.3mf",
+    "layers": 292,
+    "warnings": []
+  },
+  {
+    "model": "comb.stl",
+    "layers": 180,
+    "warnings": []
+  },
+  {
+    "model": "comb_df865c.3mf",
+    "layers": 180,
+    "warnings": []
+  },
+  {
+    "model": "dock.stl",
+    "layers": 110,
+    "warnings": []
+  },
+  {
+    "model": "dock_7283a3.3mf",
+    "layers": 110,
+    "warnings": []
+  },
+  {
+    "model": "duct.stl",
+    "layers": 900,
+    "warnings": []
+  },
+  {
+    "model": "duct_7898ae.3mf",
+    "layers": 900,
+    "warnings": []
+  },
+  {
+    "model": "glasses.stl",
+    "layers": 284,
+    "warnings": []
+  },
+  {
+    "model": "glasses_d4a268.3mf",
+    "layers": 284,
+    "warnings": []
+  },
+  {
+    "model": "hook.stl",
+    "layers": 24,
+    "warnings": []
+  },
+  {
+    "model": "hook_e5ac51.3mf",
+    "layers": 24,
+    "warnings": []
+  },
+  {
+    "model": "join.stl",
+    "layers": 16,
+    "warnings": []
+  },
+  {
+    "model": "join_8996aa.3mf",
+    "layers": 16,
+    "warnings": []
+  },
+  {
+    "model": "loop.stl",
+    "layers": 175,
+    "warnings": []
+  },
+  {
+    "model": "loop_7193ac.3mf",
+    "layers": 175,
+    "warnings": []
+  },
+  {
+    "model": "mail.stl",
+    "layers": 914,
+    "warnings": []
+  },
+  {
+    "model": "mail_c38170.3mf",
+    "layers": 914,
+    "warnings": []
+  },
+  {
+    "model": "paper.stl",
+    "layers": 808,
+    "warnings": []
+  },
+  {
+    "model": "paper_e58a59.3mf",
+    "layers": 808,
+    "warnings": []
+  },
+  {
+    "model": "phone.stl",
+    "layers": 654,
+    "warnings": []
+  },
+  {
+    "model": "phone_7197ca.3mf",
+    "layers": 654,
+    "warnings": []
+  },
+  {
+    "model": "rack.stl",
+    "layers": 230,
+    "warnings": []
+  },
+  {
+    "model": "rack_769bca.3mf",
+    "layers": 230,
+    "warnings": []
+  },
+  {
+    "model": "reel.stl",
+    "layers": 298,
+    "warnings": []
+  },
+  {
+    "model": "reel_5c9e98.3mf",
+    "layers": 298,
+    "warnings": []
+  },
+  {
+    "model": "shelf.stl",
+    "layers": 218,
+    "warnings": []
+  },
+  {
+    "model": "shelf_df9177.3mf",
+    "layers": 218,
+    "warnings": []
+  },
+  {
+    "model": "stand.stl",
+    "layers": 340,
+    "warnings": []
+  },
+  {
+    "model": "stand_8695b6.3mf",
+    "layers": 340,
+    "warnings": []
+  },
+  {
+    "model": "tray.stl",
+    "layers": 115,
+    "warnings": []
+  },
+  {
+    "model": "tray_8abda9.3mf",
+    "layers": 115,
+    "warnings": []
+  }
+]

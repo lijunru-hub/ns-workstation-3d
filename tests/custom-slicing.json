@@ -1,0 +1,92 @@
+[
+  {
+    "model": "paper_100x80x55.stl",
+    "layers": 663,
+    "warnings": []
+  },
+  {
+    "model": "paper_100x80x55_e58a59.3mf",
+    "layers": 663,
+    "warnings": []
+  },
+  {
+    "model": "paper_135x80x55.stl",
+    "layers": 663,
+    "warnings": []
+  },
+  {
+    "model": "paper_135x80x55_e58a59.3mf",
+    "layers": 663,
+    "warnings": []
+  },
+  {
+    "model": "paper_136x55x50.stl",
+    "layers": 455,
+    "warnings": []
+  },
+  {
+    "model": "paper_136x55x50_e58a59.3mf",
+    "layers": 455,
+    "warnings": []
+  },
+  {
+    "model": "paper_150x90x65.stl",
+    "layers": 660,
+    "warnings": []
+  },
+  {
+    "model": "paper_150x90x65_e58a59.3mf",
+    "layers": 660,
+    "warnings": []
+  },
+  {
+    "model": "paper_211x120x75.stl",
+    "layers": 849,
+    "warnings": []
+  },
+  {
+    "model": "paper_211x120x75_e58a59.3mf",
+    "layers": 849,
+    "warnings": []
+  },
+  {
+    "model": "paper_212x90x65.stl",
+    "layers": 661,
+    "warnings": []
+  },
+  {
+    "model": "paper_212x90x65_e58a59.3mf",
+    "layers": 661,
+    "warnings": []
+  },
+  {
+    "model": "paper_222x190x125.stl",
+    "layers": 1566,
+    "warnings": []
+  },
+  {
+    "model": "paper_222x190x125_e58a59.3mf",
+    "layers": 1566,
+    "warnings": []
+  },
+  {
+    "model": "paper_85x55x25.stl",
+    "layers": 467,
+    "warnings": []
+  },
+  {
+    "model": "paper_85x55x25_e58a59.3mf",
+    "layers": 467,
+    "warnings": []
+  },
+  {
+    "model": "paper_99x100x60.stl",
+    "layers": 829,
+    "warnings": []
+  },
+  {
+    "model": "paper_99x100x60_e58a59.3mf",
+    "layers": 829,
+    "warnings": []
+  }
+]

@@ -1,0 +1,24 @@
+name: ns-workstation-3d
+services:
+  web:
+    image: ns-workstation-3d:${RELEASE:-local}
+    build:
+      context: .
+      args:
+        WEB_IMAGE: ${WEB_IMAGE:-nginx:alpine}
+    restart: unless-stopped
+    ports:
+      - "${NS_BIND_IP:-127.0.0.1}:${NS_PORT:-18083}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,noexec,nodev,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 96m
+    pids_limit: 32
+    logging:
+      driver: json-file
+      options:
+        max-size: 2m
+        max-file: "2"

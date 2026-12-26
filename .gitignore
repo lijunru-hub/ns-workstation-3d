@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+tests/out/
+tests/*.zip
+*.pyc
+/video/
+/*.zip
+/AGENTS.md
+/plan.md
+.env
+.env.*
+*.key
+*.pem
+.DS_Store
+Thumbs.db
+*.log

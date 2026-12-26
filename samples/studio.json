@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "desk": {
+    "width": 1600,
+    "side": 1600,
+    "depth": 700,
+    "wing": 600,
+    "height": 740,
+    "rail": 400
+  },
+  "items": [
+    {
+      "id": "imy3vlfov1",
+      "type": "board",
+      "color": "#245c60",
+      "tint": true,
+      "r": 0,
+      "u": 1340,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlfov2",
+      "type": "board",
+      "color": "#f6f1e5",
+      "tint": true,
+      "r": 0,
+      "u": 1100,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlfov3",
+      "type": "board",
+      "color": "#f6f1e5",
+      "tint": true,
+      "r": 0,
+      "u": 860,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlfov4",
+      "type": "board",
+      "color": "#db8762",
+      "tint": true,
+      "r": 0,
+      "u": 620,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlfov5",
+      "type": "board",
+      "color": "#245c60",
+      "tint": true,
+      "r": 0,
+      "u": 380,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlfov6",
+      "type": "phone",
+      "color": "#f2b756",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov1",
+      "hx": -60,
+      "hy": -100
+    },
+    {
+      "id": "imy3vlfov7",
+      "type": "paper",
+      "color": "#ed8452",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov1",
+      "hx": 120,
+      "hy": -40,
+      "peer": "imy3vlfov2"
+    },
+    {
+      "id": "imy3vlfov8",
+      "type": "comb",
+      "color": "#245c60",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov1",
+      "hx": 120,
+      "hy": -180,
+      "peer": "imy3vlfov2"
+    },
+    {
+      "id": "imy3vlfov9",
+      "type": "bin",
+      "color": "#245c60",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov2",
+      "hx": 60,
+      "hy": -100
+    },
+    {
+      "id": "imy3vlfova",
+      "type": "bits",
+      "color": "#344457",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov3",
+      "hx": 0,
+      "hy": -100
+    },
+    {
+      "id": "imy3vlfovb",
+      "type": "glasses",
+      "color": "#ed8452",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov3",
+      "hx": 0,
+      "hy": -200
+    },
+    {
+      "id": "imy3vlfovc",
+      "type": "reel",
+      "color": "#f6f1e5",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov4",
+      "hx": -40,
+      "hy": -100
+    },
+    {
+      "id": "imy3vlfovd",
+      "type": "bridge",
+      "color": "#f6f1e5",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov4",
+      "hx": 120,
+      "hy": -160,
+      "peer": "imy3vlfov5"
+    },
+    {
+      "id": "imy3vlfove",
+      "type": "hook",
+      "color": "#f2b756",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfov5",
+      "hx": 60,
+      "hy": -80
+    },
+    {
+      "id": "imy3vlfovf",
+      "type": "loop",
+      "color": "#ed8452",
+      "tint": true,
+      "r": 0,
+      "u": 1500,
+      "wall": "side"
+    },
+    {
+      "id": "imy3vlfovg",
+      "type": "duct",
+      "color": "#245c60",
+      "tint": true,
+      "r": 0,
+      "u": 365,
+      "wall": "main"
+    },
+    {
+      "id": "imy3vlfovh",
+      "type": "duct",
+      "color": "#245c60",
+      "tint": true,
+      "r": 0,
+      "u": 545,
+      "wall": "main"
+    },
+    {
+      "id": "imy3vlfovi",
+      "type": "duct",
+      "color": "#245c60",
+      "tint": true,
+      "r": 0,
+      "u": 725,
+      "wall": "main"
+    },
+    {
+      "id": "imy3vlfovj",
+      "type": "board",
+      "color": "#f6f1e5",
+      "tint": true,
+      "r": 0,
+      "u": 1410,
+      "wall": "main"
+    },
+    {
+      "id": "imy3vlfovk",
+      "type": "mail",
+      "color": "#8ebcab",
+      "tint": true,
+      "r": 0,
+      "parent": "imy3vlfovj",
+      "hx": 0,
+      "hy": -60
+    },
+    {
+      "id": "imy3vlfovl",
+      "type": "screen27",
+      "color": "#394251",
+      "tint": false,
+      "r": 0,
+      "x": 744,
+      "z": 155
+    },
+    {
+      "id": "imy3vlfovm",
+      "type": "screen24",
+      "color": "#485364",
+      "tint": false,
+      "r": 0,
+      "x": 1251,
+      "z": 170,
+      "portrait": true
+    },
+    {
+      "id": "imy3vlfovn",
+      "type": "laptop",
+      "color": "#a3adb9",
+      "tint": false,
+      "r": 0,
+      "x": 275,
+      "z": 424
+    },
+    {
+      "id": "imy3vlfovo",
+      "type": "keys",
+      "color": "#414751",
+      "tint": false,
+      "r": 0,
+      "x": 862,
+      "z": 462
+    },
+    {
+      "id": "imy3vlfovp",
+      "type": "mouse",
+      "color": "#626877",
+      "tint": false,
+      "r": 0,
+      "x": 1128,
+      "z": 486
+    },
+    {
+      "id": "imy3vlfovq",
+      "type": "plant",
+      "color": "#f4efe6",
+      "tint": false,
+      "r": 0,
+      "x": 1466,
+      "z": 372
+    },
+    {
+      "id": "imy3vlfovr",
+      "type": "dock",
+      "color": "#245c60",
+      "tint": true,
+      "r": 1,
+      "x": 294,
+      "z": 1220
+    },
+    {
+      "id": "imy3vlfovs",
+      "type": "rack",
+      "color": "#245c60",
+      "tint": true,
+      "r": 1,
+      "x": 199,
+      "z": 914
+    },
+    {
+      "id": "imy3vlfovt",
+      "type": "cup",
+      "color": "#e8ae45",
+      "tint": false,
+      "r": 0,
+      "x": 412,
+      "z": 873
+    },
+    {
+      "id": "imy3vlfovu",
+      "type": "tray",
+      "color": "#ed8452",
+      "tint": true,
+      "r": 0,
+      "x": 1414,
+      "z": 575
+    },
+    {
+      "id": "imy3vlfovv",
+      "type": "files",
+      "color": "#344457",
+      "tint": true,
+      "r": 1,
+      "x": 210,
+      "z": 1438
+    }
+  ],
+  "title": "双屏收纳工位"
+}
