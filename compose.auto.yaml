@@ -1,0 +1,42 @@
+# 独立 Compose 项目配置。使用已构建的站点镜像作为保底，首次安装见 docs/deployment.md。
+name: ns-workstation-3d
+services:
+  web:
+    image: ns-workstation-3d:${RELEASE:-local}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "${NS_BIND_IP:-127.0.0.1}:${NS_PORT:-18083}:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - pages:/srv/releases:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,noexec,nodev,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    pids_limit: 32
+    logging:
+      driver: json-file
+      options: {max-size: 2m, max-file: "2"}
+  site-sync:
+    image: python:3.11-slim
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["python", "-I", "-B", "-u", "/config/site_sync.py"]
+    volumes:
+      - ./deploy:/config:ro
+      - pages:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    pids_limit: 16
+    logging:
+      driver: json-file
+      options: {max-size: 2m, max-file: "2"}
+volumes:
+  pages:

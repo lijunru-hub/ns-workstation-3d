@@ -2,6 +2,7 @@
 import {readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {chromium} from 'playwright-core'
+import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 const files={'/':'index.html','/studio/':'焕新工位.html','/paper/':'抽纸盒定制.html'}
@@ -39,7 +40,25 @@ try {
     assert.equal(r.status(),200)
     assert.equal(digest(await r.body()),digest(readFileSync(file)),file)
     await page.waitForSelector('#list button[data-type=paper]')
-    if(uri==='/')assert.equal((await page.textContent('#nprint')).trim(),'0')
+    if(uri==='/'){
+      assert.equal((await page.textContent('#nprint')).trim(),'0')
+      await page.click('[data-type=novosns]')
+      const pending=page.waitForEvent('download')
+      await page.click('#badgeStl')
+      const stl=await pending
+      assert.equal(stl.suggestedFilename(),'novosns.stl')
+      assert.equal(digest(readFileSync(await stl.path())),digest(readFileSync('models/novosns.stl')))
+      assert.equal(await page.textContent('#nprint'),'0')
+      await page.click('#ok')
+      assert.equal(await page.textContent('#nprint'),'2')
+      await page.click('[data-color="#eab640"]')
+      const tinted=page.waitForEvent('download')
+      await page.click('#saveBadge')
+      const color=await tinted
+      assert.equal(color.suggestedFilename(),'novosns_eab640.3mf')
+      const xml=unzipSync(readFileSync(await color.path()))['3D/3dmodel.model']
+      assert.match(new TextDecoder().decode(xml),/displaycolor="#EAB640FF"/)
+    }
     if(uri==='/studio/')assert.equal(await page.textContent('#nprint'),'27')
     if(uri==='/paper/'){
       assert.equal(await page.textContent('#pcResult'),'162 × 99 × 85.5 mm')
@@ -51,7 +70,7 @@ try {
     console.log(uri,r.status(),r.headers()['content-encoding']||'identity',digest(await r.body()).slice(0,12))
   }
   assert.deepEqual(errors,[])
-  console.log('入口、文件完整性、源码隔离、浏览器渲染与 STL 下载通过')
+  console.log('入口、文件完整性、源码隔离、浏览器渲染与 STL、3MF 单件下载通过')
 }finally{
   if(browser)await browser.close()
   if(server)server.close()

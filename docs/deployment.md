@@ -11,7 +11,23 @@
 | `/paper/` | `抽纸盒定制.html` | 定制窗口，示例成品 162 × 99 × 85.5 mm，可下载 STL |
 | `/healthz` | Nginx 直接响应 | HTTP 200，正文为 `ok` |
 
-## 发布前
+## 自动发布
+
+推送到 `main` 后，[Actions 工作流](../.github/workflows/site.yml) 运行规则测试、发布回退测试、网页构建和浏览器下载测试。只有通过的版本会写入 `site` 分支。该分支只存三份网页、源提交号 `REVISION` 和校验清单。短时间连续推送会合并到最新版本。网页源文件会自动构建，修改 CAD 时仍需提交更新的 STL、manifest 和缩略图。
+
+使用 [compose.auto.yaml](../compose.auto.yaml) 启用自动发布。部署主机需能访问 GitHub API 和 codeload。保留本机 `.env` 的端口、地址和已经构建的 `RELEASE` 镜像。新装可先用普通配置构建一次。将自动配置、`nginx.conf`、`deploy/site_sync.py` 保存在同一项目下，保留相对路径。已经使用管理面板的项目可备份原文件后将自动配置保存为项目的 `compose.yaml`，再用原项目启动。
+
+```sh
+docker compose build web
+docker compose -f compose.auto.yaml up -d --wait
+docker compose -f compose.auto.yaml logs --tail 20 site-sync
+```
+
+[更新容器](../deploy/site_sync.py) 每 120 秒检查一次，只下载新版本。它不挂载 Docker 套接字，不监听外部端口，不需要 GitHub 密钥。它只读取三个指定页面，核对 SHA-256 后生成 gzip 副本，再通过共享卷的 `current` 链接一次切换。Nginx 只读挂载此卷。更新后逐页比较实际响应，失败时恢复之前的链接，下轮重试。首次同步成功前使用原镜像。修改部署脚本、Compose 和 Nginx 时需另行审核并更新 NAS 本地配置。
+
+访问 `/REVISION` 核对当前源提交，使用下文直连和域名检查验收。需要暂停时在部署目录创建空文件 `deploy/paused`，移除后恢复。若已上线内容有误，回退源提交并推到 `main`。需要立即使用保底镜像时停用自动配置，按备份恢复单容器的 `compose.yaml`，用 `docker compose up -d --no-build --remove-orphans` 切回，保留发布卷。只在这个独立项目内执行。
+
+## 手动发布前
 
 1. 从要发布的提交检出工作树。若改了网页源文件或模型，按 [生成顺序](../CONTRIBUTING.md#哪份数据决定什么) 重建并提交三份 HTML。Docker 不会运行 Node 或 CAD。只改文档时无需重建线上容器。
 2. 在装有 Chrome 和项目依赖的工作站执行 `node tests/deployment.mjs`。不传地址时，脚本用临时本机 HTTP 服务加载页面与 Nginx 的内容安全策略，只验证前端基线。

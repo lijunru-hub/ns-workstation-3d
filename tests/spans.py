@@ -10,7 +10,7 @@ import manifold3d as m
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cad"))
-import living, peg, rail, routing, studio
+import living, novosns, peg, rail, routing, studio
 
 PANEL = 240.0
 PULL = 0.4               # 直接外拉，验证背扣确实能挡住左右两块板
@@ -18,7 +18,7 @@ STEP = 0.30              # 直线采样距离，半步须小于实测间隙
 EPS = 1e-5
 BOXES = [(180, 112, 74), (180, 105, 70)]     # 宽 × 高 × 厚
 REQUIRED = {"bin", "shelf", "paper", "phone", "glasses", "reel", "comb",
-            "bits", "mail", "bridge"}
+            "bits", "mail", "bridge", "novosns"}
 
 
 def solid(mesh, rot):
@@ -95,7 +95,7 @@ def check():
     panels = [board.translate((x, 0, 0)) for x in (-PANEL/2, PANEL/2)]
     link = solid(frames["join"], rail.ROT["join"]).translate((0, -230, 0))
     found = set()
-    for module in (peg, living, routing, studio):
+    for module in (peg, living, routing, studio, novosns):
         meshes = module.build()
         for key, xs in module.PEGS.items():
             if len(xs) == 1:

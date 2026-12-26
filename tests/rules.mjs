@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {fresh,slots,dim,catalog,item,autoPlace,validated,problem,example,railSnap,deskSnap,pegSnap,pose,joins,printable,clone} from '../src/rules.js'
 
 assert.equal(slots('hook').length,55)
-for(const type of ['hook','bin','shelf']){
+for(const type of ['hook','bin','shelf','novosns']){
   const {pegs}=catalog[type]
   for(const {hx,hy} of slots(type)){
     const j=-hy/20

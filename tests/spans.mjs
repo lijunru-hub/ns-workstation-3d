@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs'
 import {fresh,item,slots,problem,validated,printable,byId,catalog,placedState,railSnap,pegSnap,joinedGroup,swapMount,supports,autoPlace,joins} from '../src/rules.js'
 import {layout} from '../src/layouts.js'
 const pieces=Object.keys(catalog).filter(k=>catalog[k].pegs?.length>1)
-assert.equal(pieces.length,10)
+assert.equal(pieces.length,11)
+assert.deepEqual(catalog.novosns.pegs,[-40,40])
 for(const wall of ['main','side'])for(const dir of [-1,1]){
   const a=item('board',{wall,u:740}),b=item('board',{wall,u:740+dir*(wall==='side'?-240:240)})
   const s={...fresh(),items:[a,b]}
@@ -46,4 +47,4 @@ for(const [k,n] of [['studio',27],['cables',11]]){
 }
 const classic=JSON.parse(readFileSync('samples/dual-screen.json'))
 assert.equal(printable(validated(classic)).length,12)
-console.log('10 款 × 4 个安装方向，跨缝孔位、整体换轨、拆板拒绝、单板开关与旧配置验证通过。')
+console.log(pieces.length+' 款 × 4 个安装方向，跨缝孔位、整体换轨、拆板拒绝、单板开关与旧配置验证通过。')

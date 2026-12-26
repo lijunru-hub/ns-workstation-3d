@@ -100,13 +100,19 @@ function add(type,copy){
     if(viewer.mode==='wall'&&kind(o)==='peg')look('wall')
     else if(viewer.mode!=='all')look('all')
   }else if(kind(o)==='peg'&&!state.items.some(p=>p.type==='board')){
-    if(type==='paper'||type==='bridge')offerBoard(o)
+    if(type==='paper'||type==='bridge'||type==='novosns')offerBoard(o)
     else toast('请先把洞洞板放到任一侧滑槽上')
   }
   else toast('没有找到合适空位，请腾出空间或手动拖入')
 }
+function savePart(o,usePreviewColors){
+  const part=partFile(o,usePreviewColors)
+  download(part.filename,part.bytes)
+}
 function offerBoard(o,replaceId){
-  promptBox('搭配洞洞板',`<p>工位上还没有洞洞板。可一起添加原板和${catalog[o.type].name}，之后能继续拖动。</p>`,()=>{
+  const badge=o.type==='novosns'
+  const single=badge?`<img src="${thumbs[o.type]}" alt="" style="width:210px;display:block;margin:auto"><p>${catalog[o.type].notes}</p><button type="button" id="badgeStl">${icon('Download')}只下载铭牌 STL</button>`:''
+  promptBox(badge?catalog[o.type].name:'搭配洞洞板',single+`<p>工位上还没有洞洞板。可一起添加原板和${catalog[o.type].name}，之后能继续拖动。</p>`,()=>{
     const base={...state,items:state.items.filter(p=>p.id!==replaceId)}
     const b=autoPlace(base,item('board'))
     if(!b)throw Error('滑槽没有足够的空间')
@@ -114,6 +120,7 @@ function offerBoard(o,replaceId){
     if(!p)throw Error('这块板前有物品遮挡')
     commit(placedState(tmp,p),p.id);look('wall');$('library').classList.remove('open')
   },'一起添加')
+  if(badge)$('badgeStl').onclick=()=>savePart(o,false)
 }
 function mountTissue(o){
   const base={...state,items:state.items.filter(p=>p.id!==o.id)}
@@ -132,7 +139,7 @@ function configurePaper(o){
 }
 const collections=[
  ['安装基础',['board','join']],
- ['板挂收纳',['paper','bridge','phone','glasses','bin','bits','mail','shelf','hook']],
+ ['板挂收纳',['paper','bridge','phone','glasses','bin','bits','mail','shelf','hook','novosns']],
  ['理线系统',['duct','comb','reel','dock','cable','loop']],
  ['桌面收纳',['rack','tray','stand']]
 ]
@@ -221,7 +228,8 @@ function info(){
   <div class="toolrow">
   <button id="focus">${icon('Focus')}聚焦</button><button id="copy">${icon('Copy')}复制</button>
   <button id="del">${icon('Trash2')}删除</button>
-  ${o.type==='paper'?`<button id="savePaper">${icon('Download')}下载 ${o.tint||state.usePreviewColors?'3MF':'STL'}</button>${o.pack?'<button id="originalPaper">恢复原版</button>':''}`:''}
+  ${o.type==='paper'||o.type==='novosns'?`<button id="${o.type==='paper'?'savePaper':'saveBadge'}" data-save-part>${icon('Download')}下载 ${o.tint||state.usePreviewColors?'3MF':'STL'}</button>`:''}
+  ${o.pack?'<button id="originalPaper">恢复原版</button>':''}
   ${o.type==='tissue'?'<button id="hang">'+icon('Layers')+'改为壁挂抽纸盒</button>':''}
   ${k==='peg'&&c.pegs.length>1?'<button id="cross">'+icon(o.peer?'Unlink':'Link2')+(o.peer?'移回单板':'跨板安装')+'</button>':''}
   ${o.type==='board'&&joinedGroup(state,o.id).size>1?'<small class="muted">跨板配件连接的板会一起移动</small>':''}
@@ -235,12 +243,10 @@ function info(){
   $('custom').onchange=e=>update(o,{color:e.target.value,tint:true})
   $('focus').onclick=()=>focus(o);$('copy').onclick=()=>add(o.type,o)
   $('del').onclick=()=>remove(o)
+  const single=panel.querySelector('[data-save-part]')
+  if(single)single.onclick=()=>savePart(o,state.usePreviewColors)
   if($('editPack')){
     $('editPack').onclick=()=>configurePaper(o)
-    $('savePaper').onclick=()=>{
-      const part=partFile(o,state.usePreviewColors)
-      download(part.filename,part.bytes)
-    }
     if($('originalPaper'))$('originalPaper').onclick=()=>{
       const original=resizePaper(state,o,undefined)
       if(original)commit(placedState(state,original),o.id)

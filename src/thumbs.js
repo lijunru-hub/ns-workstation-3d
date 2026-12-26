@@ -27,7 +27,7 @@ for(const key of Object.keys(catalog)){
   const bounds=new T.Box3().setFromObject(g)
   g.position.sub(bounds.getCenter(V()))
   wrap.add(g);scene.add(wrap)
-  const view=key==='hook'?[1.2,.52,.55]:key==='board'?[.58,.36,1.35]:key==='loop'?[1.2,.78,.84]:[.78,.82,1.25]
+  const view=key==='novosns'?[.34,.38,1.6]:key==='hook'?[1.2,.52,.55]:key==='board'?[.58,.36,1.35]:key==='loop'?[1.2,.78,.84]:[.78,.82,1.25]
   camera.position.copy(V(...view).normalize().multiplyScalar(1050));camera.lookAt(0,0,0)
   camera.updateMatrixWorld()
   const screen=new T.Box3()

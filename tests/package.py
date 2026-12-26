@@ -14,7 +14,7 @@ for name in ('studio','cables','dual-screen'):
     with ZipFile(SAMPLES/(name+'.zip')) as archive:
         (SAMPLES/(name+'.svg')).write_bytes(archive.read('assembly.svg'))
 models=ROOT/'models'
-new_parts=['paper','phone','glasses','bits','mail','bridge','duct','comb','reel','dock']
+new_parts=['paper','phone','glasses','bits','mail','bridge','duct','comb','reel','dock','novosns']
 with ZipFile(ROOT/'新增配件.zip','w',compression=ZIP_DEFLATED,compresslevel=7) as archive:
     for key in new_parts:
         archive.write(models/(key+'.stl'),key+'.stl')
@@ -28,7 +28,7 @@ with ZipFile(ROOT/'新增配件.zip','w',compression=ZIP_DEFLATED,compresslevel=
         lines+=['',info['name']+'  '+key+'  '+' × '.join(map(str,info['size'])),info['notes']]
     archive.writestr('打印说明.txt','\r\n'.join(lines).encode('utf-8-sig'))
 with ZipFile(ROOT/'新增配件.zip') as archive:
-    assert len(archive.namelist())==31 and not archive.testzip()
+    assert len(archive.namelist())==3*len(new_parts)+1 and not archive.testzip()
 with (models/'catalog.csv').open('w',newline='',encoding='utf-8-sig') as f:
     writer=csv.writer(f)
     writer.writerow(['名称','打印尺寸 X × Y × Z (mm)','无色 STL','预览色 3MF','打印与安装'])
@@ -36,6 +36,8 @@ with (models/'catalog.csv').open('w',newline='',encoding='utf-8-sig') as f:
         color=next((models/'color').glob(key+'_*.3mf'))
         writer.writerow([meta['name'],' × '.join(f'{n:g}' for n in meta['size']),key+'.stl','color/'+color.name,meta['notes']])
 files=['index.html','焕新工位.html','抽纸盒定制.html','README.md','CONTRIBUTING.md','docs/deployment.md','Dockerfile','compose.yaml','nginx.conf','.dockerignore','.gitattributes','build.mjs','thumbs.mjs','package.json','package-lock.json','.gitignore',
+       'compose.auto.yaml','deploy/site_sync.py','.github/workflows/site.yml',
+       'preview/novosns-mounted.png','preview/novosns-back.png',
        'preview/paper-editor.png','preview/paper-back.png','preview/paper-mobile.png',
        'preview/paper-sizes.png','preview/paper_150x90x65.png','preview/studio.png','preview/cables.png','preview/wall.png',
        'old_stl/3000.stl','preview/workspace.png','preview/example.png','preview/all.png','preview/mobile.png',
@@ -52,7 +54,8 @@ with ZipFile(ROOT/'桌面工坊.zip') as archive:
     assert not archive.testzip()
     assert archive.read('index.html')==(ROOT/'index.html').read_bytes()
     assert archive.read('焕新工位.html')==(ROOT/'焕新工位.html').read_bytes()
-    assert len([p for p in archive.namelist() if p.startswith('models/') and p.endswith('.stl')])==20
-    assert len([p for p in archive.namelist() if p.startswith('models/color/') and p.endswith('.3mf')])==20
+    stls=[Path(p).stem for p in archive.namelist() if p.startswith('models/') and p.endswith('.stl')]
+    colors=[Path(p).stem.rsplit('_',1)[0] for p in archive.namelist() if p.startswith('models/color/') and p.endswith('.3mf')]
+    assert sorted(stls)==sorted(colors)==sorted(notes)
     assert archive.read('抽纸盒定制.html')==(ROOT/'抽纸盒定制.html').read_bytes()
     print(len(files),'files, ZIP verified')

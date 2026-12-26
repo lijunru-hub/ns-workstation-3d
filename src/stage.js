@@ -154,7 +154,7 @@ export function stage(canvas){
     const active=new Set()
     for(const o of [...s.items,...joins(s)]){
       active.add(o.id)
-      const sig=[o.type,o.color,o.portrait,s.bare,o.pack].join('|')
+      const sig=[o.type,o.color,o.tint,o.portrait,s.bare,o.pack].join('|')
       let g=placed.get(o.id)
       if(!g||g.userData.sig!==sig){
         if(g)clean(g)

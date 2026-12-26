@@ -7,3 +7,4 @@ manifold3d==4.0.0
 lib3mf==2.5.0
 networkx==3.7
 scipy==1.18.1
+shapely==2.2.0

@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as work:
                  '--nozzle-diameter','0.4','--layer-height','0.2','--first-layer-height','0.2',
                  '--perimeters','4','--fill-density','20%','--brim-width',{'cable':'6','duct':'8','mail':'5'}.get(key,'0'),
                  '--output',str(path)]
-            if key.startswith('paper_') or key in ('board','bin','shelf','paper','phone','glasses','bridge','bits','mail','comb','reel'):
+            if key.startswith('paper_') or key in ('board','bin','shelf','paper','phone','glasses','bridge','bits','mail','comb','reel','novosns'):
                 cmd+=['--support-material','--support-material-threshold','36']
             proc=subprocess.run(cmd+[str(src)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             warn=[line for line in proc.stdout.splitlines() if re.search(r'warning|error',line,re.I)]

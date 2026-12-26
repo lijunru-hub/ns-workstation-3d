@@ -74,9 +74,9 @@ def _peg(x):
             .close().extrude(PEG_W))
 
 
-def _mount(body, name):
+def _mount(body, name, offsets=None):
     """在背扣与主体相交的凹边倒圆，按几何位置筛选，避免依赖拓扑编号。"""
-    for x in PEGS[name]:
+    for x in PEGS[name] if offsets is None else offsets:
         body = body.union(_peg(x))
     low = NECK_TOP - NECK_H
 
@@ -165,10 +165,10 @@ def _hook():
     return _mount(body, "hook")
 
 
-def _mesh(part):
+def _mesh(part, angular_tol=ANGULAR_TOL):
     solid = part.val()
     assert solid.isValid() and len(solid.Solids()) == 1
-    vertices, faces = solid.tessellate(0.025, ANGULAR_TOL)
+    vertices, faces = solid.tessellate(0.025, angular_tol)
     mesh = trimesh.Trimesh([(v.x, v.z, -v.y) for v in vertices], faces)
     assert mesh.is_volume and mesh.body_count == 1
     return mesh

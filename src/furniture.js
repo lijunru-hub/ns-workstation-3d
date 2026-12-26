@@ -190,6 +190,17 @@ function printed(o){
   geom.setAttribute('position',new T.BufferAttribute(v,3));geom.setIndex(indices)
   const flat=geom.toNonIndexed()
   flat.computeVertexNormals()
+  if(type==='novosns'){
+    // 只给显示网格着色。按打印高度分面，字槽底和侧边都属于换色后的层。
+    const xyz=flat.attributes.position,colors=new Float32Array(xyz.count*3)
+    const face=new T.Color(catalog[type].color),body=new T.Color('#fff2d8')
+    for(let i=0;i<xyz.count;i+=3){
+      const low=t[2]-Math.max(xyz.getZ(i),xyz.getZ(i+1),xyz.getZ(i+2))
+      const color=low<.8-1e-5?face:body
+      for(let j=0;j<3;j++)color.toArray(colors,3*(i+j))
+    }
+    flat.setAttribute('color',new T.BufferAttribute(colors,3))
+  }
   if(!pack){flat.userData.shared=true;cache.set(type,flat)}
   return flat
 }
@@ -197,7 +208,8 @@ export function model(o,loaded=true){
   const g=group(),type=o.type,c=o.color,[w,h,d]=dim(o)
   const black='#2b333a',silver='#c2ccd3',glass='#233241',paper='#fffaf1'
   if(catalog[type].kind!=='prop'){
-    put(g,printed(o),c,0,0,0)
+    const showSwap=type==='novosns'&&loaded&&!o.tint
+    put(g,printed(o),showSwap?new T.MeshStandardMaterial({vertexColors:true,roughness:.88}):c,0,0,0)
   }else if(type.startsWith('screen')){
     const post=h-(h-96)*.5
     block(g,c,0,7,0,237,14,d,6)

@@ -1,0 +1,75 @@
+name: Build and publish site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: site-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: python3 tests/site_sync.py
+      - run: npm run build
+      - run: node tests/deployment.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: |
+            index.html
+            焕新工位.html
+            抽纸盒定制.html
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+      # 只有这一阶段可写。这里没有检出仓库或运行构建产物。
+      - name: Publish static files to site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q -b site
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ $(git ls-remote origin refs/heads/main | cut -f1) != "$GITHUB_SHA" ]]; then
+            echo "Superseded by a newer push"
+            exit 0
+          fi
+          if [[ -n $(git ls-remote origin refs/heads/site) ]]; then
+            git fetch --depth=1 origin refs/heads/site
+            git reset --soft FETCH_HEAD
+          fi
+          echo "$GITHUB_SHA" > REVISION
+          sha256sum index.html 焕新工位.html 抽纸盒定制.html > SHA256SUMS
+          git add -- REVISION SHA256SUMS index.html 焕新工位.html 抽纸盒定制.html
+          git diff --cached --quiet && exit 0
+          git commit -qm "Publish $GITHUB_SHA"
+          git push origin HEAD:refs/heads/site

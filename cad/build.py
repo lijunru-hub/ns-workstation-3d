@@ -14,7 +14,8 @@ OUT = ROOT / 'models'
 TITLES = dict(board='洞洞板',join='背柱连接片',cable='HDMI 理线夹',loop='耳机挂架',
               bin='挂式收纳盒',shelf='悬挂托盘',hook='单孔挂钩',rack='开发板分类架',tray='分格收纳盘',stand='笔记本立架',
               paper='壁挂抽纸盒',phone='手机充电座',glasses='眼镜架',duct='拼接走线槽',comb='六路分线梳',
-              reel='余线绕线器',dock='线头停靠座',bits='精密工具架',mail='便签信件袋',bridge='宽幅陈列架')
+              reel='余线绕线器',dock='线头停靠座',bits='精密工具架',mail='便签信件袋',bridge='宽幅陈列架',
+              novosns='Novosns 铭牌')
 # 仅作工程投影，使用正交相机和深度缓冲。打印态的底面用深蓝标出接触区域。
 @njit
 def raster(pix, depth, triangles, colors):
@@ -35,7 +36,7 @@ def raster(pix, depth, triangles, colors):
                         depth[y,x]=z
                         pix[y,x]=colors[i]
 
-def view(m,eye,up=(0,1,0),bottom=False,w=388,h=280):
+def view(m,eye,up=(0,1,0),bottom=False,w=388,h=280,face_colors=None):
     def unit(v): return v/np.linalg.norm(v)
     z=unit(np.array(eye,dtype=float))
     x=unit(np.cross(up,z))
@@ -46,7 +47,8 @@ def view(m,eye,up=(0,1,0),bottom=False,w=388,h=280):
     q=(q-(q.min(0)+q.max(0))*0.5)*ratio*3+[1.5*w,1.5*h,0]
     n=m.face_normals@cam.T
     shade=np.clip(.45+.40*n[:,2]-.23*n[:,0]-.30*n[:,1],.24,1.16)
-    colors=(shade[:,None]*[83,151,215]+[5,6,8]).clip(0,255).astype('uint8')
+    base=[83,151,215] if face_colors is None else face_colors
+    colors=(shade[:,None]*base+[5,6,8]).clip(0,255).astype('uint8')
     if bottom:
         colors=(colors*.90+[15,20,25]).clip(0,255).astype('uint8')
         colors[np.max(m.triangles[:,:,2],axis=1)<1e-5]=[36,83,148]
@@ -59,13 +61,14 @@ def font(size):
         if Path(f).exists(): return ImageFont.truetype(f,size)
     return ImageFont.load_default(size=size)
 
-def card(k,m,p):
+def card(k,m,p,face_colors=None):
     im=Image.new('RGB',(1180,367),'white')
     d=ImageDraw.Draw(im)
     dim=' × '.join(f'{s:g}' for s in np.round(p.extents,2))
     d.text((15,7),TITLES[k]+'   /   '+k,fill='#1d3757',font=font(21))
     d.text((620,9),'打印包围盒   '+dim+'  mm',fill='#45617c',font=font(18))
-    for j,(img,txt) in enumerate([(view(m,(1,1,1)),'安装态 · 等轴测'),(view(m,(0,0,1)),'安装态 · 正视'),
+    for j,(img,txt) in enumerate([(view(m,(1,1,1),face_colors=face_colors),'安装态 · 等轴测'),
+                                  (view(m,(0,0,1),face_colors=face_colors),'安装态 · 正视' + ('（换色示意）' if face_colors is not None else '')),
                                   (view(p,(0,0,-1),(0,1,0),True),'打印态 · 仰视（深蓝为首层）')]):
         im.paste(img,(4+394*j,44))
         d.text((16+394*j,331),txt,fill='#45617c',font=font(17))
@@ -81,7 +84,7 @@ def verify(m,k):
 def run():
     ap=argparse.ArgumentParser()
     ap.add_argument('--export',action='store_true')
-    ap.add_argument('--modules',nargs='+',default=['rail','peg','desk','living','routing','studio'])
+    ap.add_argument('--modules',nargs='+',default=['rail','peg','desk','living','routing','studio','novosns'])
     a=ap.parse_args()
     OUT.mkdir(exist_ok=True)
     PRE.mkdir(exist_ok=True)
@@ -103,7 +106,8 @@ def run():
                          size=p.extents.round(3).tolist(),volume=round(p.volume,3),area0=round(contact,2),
                          faces=len(p.faces),notes=mod.NOTES[k],pegs=getattr(mod,'PEGS',{}).get(k,[]))
             if not a.export:
-                images[k]=card(k,m,p)
+                colors=mod.preview_colors(p) if hasattr(mod, 'preview_colors') else None
+                images[k]=card(k,m,p,colors)
             else:
                 assert (PRE/f'{k}.png').exists(), '先生成预览，核对后再导出'
                 raw=p.export(file_type='stl')

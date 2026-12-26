@@ -130,6 +130,16 @@
     "warnings": []
   },
   {
+    "model": "novosns.stl",
+    "layers": 73,
+    "warnings": []
+  },
+  {
+    "model": "novosns_268e94.3mf",
+    "layers": 73,
+    "warnings": []
+  },
+  {
     "model": "paper.stl",
     "layers": 808,
     "warnings": []
