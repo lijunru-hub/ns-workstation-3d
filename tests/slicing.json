@@ -50,6 +50,26 @@
     "warnings": []
   },
   {
+    "model": "cliph.stl",
+    "layers": 24,
+    "warnings": []
+  },
+  {
+    "model": "cliph_f4f1e8.3mf",
+    "layers": 24,
+    "warnings": []
+  },
+  {
+    "model": "clipv.stl",
+    "layers": 52,
+    "warnings": []
+  },
+  {
+    "model": "clipv_374253.3mf",
+    "layers": 52,
+    "warnings": []
+  },
+  {
     "model": "comb.stl",
     "layers": 180,
     "warnings": []

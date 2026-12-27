@@ -87,6 +87,32 @@ try {
       assert.equal(output.suggestedFilename(),'shorthook_63b28e.3mf')
       const model=unzipSync(readFileSync(await output.path()))['3D/3dmodel.model']
       assert.match(new TextDecoder().decode(model),/displaycolor="#63B28EFF"/)
+      await page.click('[data-group=wire]')
+      await page.fill('#query','理线夹')
+      for(const [type,name,axis] of [['cliph','横向理线夹','H'],['clipv','竖向理线夹','V']]){
+        await page.click('#clear')
+        await page.click('#ok')
+        const tile=page.locator(`#list [data-type=${type}]`)
+        assert((await tile.innerText()).includes(name))
+        await tile.click()
+        const download=page.waitForEvent('download')
+        await page.click(`#clip${axis}Stl`)
+        const stl=await download
+        assert.equal(stl.suggestedFilename(),type+'.stl')
+        assert.equal(digest(readFileSync(await stl.path())),digest(readFileSync('models/'+type+'.stl')))
+        assert.equal(await page.textContent('#nprint'),'0')
+        await page.click('#ok')
+        assert.equal(await page.textContent('#nprint'),'2')
+        assert.match(await page.textContent('#inspector'),/板后 2\.25 mm/)
+        assert.equal(await page.locator('#cross').count(),0)
+        await page.click('[data-color="#769de8"]')
+        const colored=page.waitForEvent('download')
+        await page.click('#saveClip'+axis)
+        const file=await colored
+        assert.equal(file.suggestedFilename(),type+'_769de8.3mf')
+        const xml=unzipSync(readFileSync(await file.path()))['3D/3dmodel.model']
+        assert.match(new TextDecoder().decode(xml),/displaycolor="#769DE8FF"/)
+      }
     }
     if(uri==='/studio/')assert.equal(await page.textContent('#nprint'),'27')
     if(uri==='/paper/'){
@@ -98,6 +124,12 @@ try {
     }
     console.log(uri,r.status(),r.headers()['content-encoding']||'identity',digest(await r.body()).slice(0,12))
   }
+  await page.setViewportSize({width:390,height:844})
+  await page.goto(base+'/#clips')
+  await page.waitForSelector('#library.open [data-type=clipv]')
+  assert.deepEqual(await page.locator('#list .tile').evaluateAll(nodes=>nodes.map(n=>n.dataset.type)),['cliph','clipv'])
+  await page.click('#list [data-type=clipv]')
+  assert(await page.locator('#clipVStl').isVisible())
   assert.deepEqual(errors,[])
   console.log('入口、文件完整性、源码隔离、浏览器渲染与 STL、3MF 单件下载通过')
 }finally{

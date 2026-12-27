@@ -7,6 +7,7 @@ EXE=sys.argv[1] if len(sys.argv)>1 else 'prusa-slicer'
 custom='--custom' in sys.argv[2:]
 models=ROOT/'tests'/'out'/'custom' if custom else ROOT/'models'
 colors=models if custom else models/'color'
+solid_parts={'shorthook','cliph','clipv'}
 reports=[]
 with tempfile.TemporaryDirectory() as work:
     for stl in sorted(models.glob('*.stl')):
@@ -16,10 +17,10 @@ with tempfile.TemporaryDirectory() as work:
             path=Path(work)/'part.gcode'
             cmd=[EXE,'--export-gcode','--center','128,128','--bed-shape','0x0,256x0,256x256,0x256',
                  '--nozzle-diameter','0.4','--layer-height','0.2','--first-layer-height','0.2',
-                 '--perimeters','4','--fill-density','100%' if key=='shorthook' else '20%',
+                 '--perimeters','4','--fill-density','100%' if key in solid_parts else '20%',
                  '--brim-width',{'cable':'6','duct':'8','mail':'5'}.get(key,'0'),
                  '--output',str(path)]
-            if key == 'shorthook':
+            if key in solid_parts:
                 cmd += ['--fill-pattern', 'rectilinear']
             if key.startswith('paper_') or key in ('board','bin','shelf','paper','phone','glasses','bridge','bits','mail','comb','reel','novosns'):
                 cmd+=['--support-material','--support-material-threshold','36']
@@ -29,6 +30,9 @@ with tempfile.TemporaryDirectory() as work:
             assert not proc.returncode and path.is_file()
             layers=path.read_text(errors='replace').split(';LAYER_CHANGE')[1:]
             assert layers and all(re.search(r'^G1 (?=.*[XY]-?\d)(?=.* E[0-9])',l,re.M) for l in layers),src
+            if key in ('cliph','clipv'):
+                assert not warn and len(layers)=={'cliph':24,'clipv':52}[key]
+                assert all(';TYPE:Support' not in l and ';TYPE:Bridge' not in l for l in layers)
             counts.append(len(layers))
             reports.append({'model':src.name,'layers':len(layers),'warnings':warn})
             print(src.name,len(layers),warn,flush=True)

@@ -91,7 +91,8 @@ try{
   await p.screenshot({path:'preview/mobile.png'})
   await click('#showLibrary')
   await click('[data-group="wire"]')
-  assert.equal(await p.locator('.tile').count(),6)
+  assert.equal(await p.locator('.tile').count(),8)
+  for(const type of ['cliph','clipv'])assert(await p.locator(`#list [data-type=${type}]`).isVisible())
   assert.deepEqual(errors,[])
   console.log('实际浏览器拖入四钩纸巾架、桌面抽纸转壁挂、跨缝换轨、移除、示例和手机尺寸验证通过。')
 }catch(e){

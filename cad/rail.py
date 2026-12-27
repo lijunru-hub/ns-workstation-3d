@@ -70,8 +70,8 @@ NOTES = {
 }
 
 
-def _rounded(plane, corners):
-    """创建含指定相切圆角的闭合轮廓。每点为 (平面横坐标, 纵坐标[, R])。"""
+def _rounded(plane, corners, *, closed=True):
+    """创建含指定相切圆角的轮廓，末端要续画时保留开口。每点为 (横坐标, 纵坐标[, R])。"""
     pts = [np.asarray(p[:2], dtype=float) for p in corners]
     outline = cq.Workplane(plane).moveTo(*pts[0])
     for i in range(1, len(pts)):
@@ -86,7 +86,7 @@ def _rounded(plane, corners):
         trim = r / tan(half)
         middle = p + (a + b) / np.linalg.norm(a + b) * r * (1 / sin(half) - 1)
         outline = outline.lineTo(*(p + trim * a)).threePointArc(tuple(middle), tuple(p + trim * b))
-    return outline.close()
+    return outline.close() if closed else outline
 
 
 def _side(start_x):

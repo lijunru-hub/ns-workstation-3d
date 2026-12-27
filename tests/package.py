@@ -14,7 +14,30 @@ for name in ('studio','cables','dual-screen'):
     with ZipFile(SAMPLES/(name+'.zip')) as archive:
         (SAMPLES/(name+'.svg')).write_bytes(archive.read('assembly.svg'))
 models=ROOT/'models'
-new_parts=['paper','phone','glasses','bits','mail','bridge','duct','comb','reel','dock','novosns','shorthook']
+# 理线夹的独立试装包不含原板，避免重复打印已有的洞洞板。
+with ZipFile(ROOT/'洞洞板理线夹.zip','w',compression=ZIP_DEFLATED,compresslevel=7) as archive:
+    for key in ('cliph','clipv'):
+        archive.write(models/(key+'.stl'),key+'.stl')
+        color=next((models/'color').glob(key+'_*.3mf'))
+        archive.write(color,'color/'+color.name)
+    for image in ('clips.png','clips-mounted.png'):
+        archive.write(ROOT/'preview'/image,image)
+    for source in ('clips.py','rail.py','peg.py','requirements.txt'):
+        archive.write(ROOT/'cad'/source,'cad/'+source)
+    guide='''洞洞板理线夹  /  先各试一件
+cliph 横走线，宽侧面朝下。clipv 竖走线，扣顶和线槽端面一起贴床。
+STL 和 color 文件夹内的单色 3MF 二选一，保留方向和 100% 比例。
+建议 PETG、0.4 mm 喷嘴、0.2 mm 层高、4 圈壁、100% 直线填充，免支撑。
+按原板 5 mm 板厚、5.32 × 15.32 mm 竖长整孔设计。板后至少 3 mm，标称伸出 2.25 mm。
+每夹一根外径不超过 4.5 mm 的线。横夹从下端送入线身再推向圆槽，竖夹从背面放线。
+两款都把背扣对准竖长整孔，从正面直推，再下放 7.2 mm。拆卸时先提起再向前取下。
+线身留松量，勿当作承重挂钩。已经数字装配与切片检查，尚未实物试装。
+'''
+    archive.writestr('打印与安装.txt',guide.replace('\n','\r\n').encode('utf-8-sig'))
+with ZipFile(ROOT/'洞洞板理线夹.zip') as archive:
+    assert len(archive.namelist())==11 and not archive.testzip()
+
+new_parts=['paper','phone','glasses','bits','mail','bridge','duct','comb','reel','dock','novosns','shorthook','cliph','clipv']
 with ZipFile(ROOT/'新增配件.zip','w',compression=ZIP_DEFLATED,compresslevel=7) as archive:
     for key in new_parts:
         archive.write(models/(key+'.stl'),key+'.stl')
@@ -23,13 +46,14 @@ with ZipFile(ROOT/'新增配件.zip','w',compression=ZIP_DEFLATED,compresslevel=
         archive.write(ROOT/'preview'/(key+'.png'),'preview/'+key+'.png')
     notes=json.loads((models/'manifest.json').read_text(encoding='utf-8'))
     archive.write(ROOT/'preview'/'shorthook-mounted.png','preview/shorthook-mounted.png')
-    lines=['新增配件 · 每款任选 STL 或同形的单色 3MF 打印一次。安装姿态见 preview 目录。','打印尺寸为 X × Y × Z，单位 mm。挂件推荐 PETG、0.4 mm 喷嘴、0.2 mm 层高、4 圈壁。双孔短挂钩用 100% 直线填充，其他配件从 20% 起步。请先试装。','抽纸包建议不超过宽 180 × 高 112 × 厚 74 mm。']
+    archive.write(ROOT/'preview'/'clips-mounted.png','preview/clips-mounted.png')
+    lines=['新增配件 · 每款任选 STL 或同形的单色 3MF 打印一次。安装姿态见 preview 目录。','打印尺寸为 X × Y × Z，单位 mm。挂件推荐 PETG、0.4 mm 喷嘴、0.2 mm 层高、4 圈壁。双孔短挂钩和横竖理线夹用 100% 直线填充，其他配件从 20% 起步。请先试装。','抽纸包建议不超过宽 180 × 高 112 × 厚 74 mm。']
     for key in new_parts:
         info=notes[key]
         lines+=['',info['name']+'  '+key+'  '+' × '.join(map(str,info['size'])),info['notes']]
     archive.writestr('打印说明.txt','\r\n'.join(lines).encode('utf-8-sig'))
 with ZipFile(ROOT/'新增配件.zip') as archive:
-    assert len(archive.namelist())==3*len(new_parts)+2 and not archive.testzip()
+    assert len(archive.namelist())==3*len(new_parts)+3 and not archive.testzip()
 with (models/'catalog.csv').open('w',newline='',encoding='utf-8-sig') as f:
     writer=csv.writer(f)
     writer.writerow(['名称','打印尺寸 X × Y × Z (mm)','无色 STL','预览色 3MF','打印与安装'])
@@ -38,6 +62,7 @@ with (models/'catalog.csv').open('w',newline='',encoding='utf-8-sig') as f:
         writer.writerow([meta['name'],' × '.join(f'{n:g}' for n in meta['size']),key+'.stl','color/'+color.name,meta['notes']])
 files=['index.html','焕新工位.html','抽纸盒定制.html','README.md','CONTRIBUTING.md','docs/deployment.md','Dockerfile','compose.yaml','nginx.conf','.dockerignore','.gitattributes','build.mjs','thumbs.mjs','package.json','package-lock.json','.gitignore',
        'compose.auto.yaml','deploy/site_sync.py','.github/workflows/site.yml',
+       'preview/clips-mounted.png','preview/clips.png',
        'preview/novosns-mounted.png','preview/novosns-back.png','preview/shorthook-mounted.png',
        'preview/paper-editor.png','preview/paper-back.png','preview/paper-mobile.png',
        'preview/paper-sizes.png','preview/paper_150x90x65.png','preview/studio.png','preview/cables.png','preview/wall.png',

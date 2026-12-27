@@ -21,7 +21,7 @@ import trimesh
 
 MODELS = Path(__file__).resolve().parents[1] / "models"
 HEADER = "型号,名称,数量,颜色,文件,尺寸(mm),打印提示".split(",")
-PARTS = set("board join cable loop shelf bin hook tray rack stand paper phone glasses duct comb reel dock bits mail bridge novosns shorthook".split())
+PARTS = set("board join cable loop shelf bin hook tray rack stand paper phone glasses duct comb reel dock bits mail bridge novosns shorthook cliph clipv".split())
 PROPS = set("screen27 screen24 laptop plant files keys mouse cup tissue power".split())
 PACK_LIMITS = ((85, 222), (55, 190), (25, 125))
 

@@ -94,6 +94,8 @@ function select(o){selected=o?.id||null;render()}
 function focus(o){viewer.focus(o);refreshTabs()}
 const directDownload={
   novosns:{label:'铭牌',button:'badgeStl',save:'saveBadge'},
+  cliph:{label:'横向理线夹',button:'clipHStl',save:'saveClipH'},
+  clipv:{label:'竖向理线夹',button:'clipVStl',save:'saveClipV'},
   shorthook:{label:'挂钩',button:'shortHookStl',save:'saveShortHook'}
 }
 function add(type,copy){
@@ -144,7 +146,7 @@ function configurePaper(o){
 const collections=[
  ['安装基础',['board','join']],
  ['板挂收纳',['paper','bridge','phone','glasses','bin','bits','mail','shelf','hook','shorthook','novosns']],
- ['理线系统',['duct','comb','reel','dock','cable','loop']],
+ ['理线系统',['cliph','clipv','duct','comb','reel','dock','cable','loop']],
  ['桌面收纳',['rack','tray','stand']]
 ]
 function list(){
@@ -447,6 +449,13 @@ document.addEventListener('keydown',e=>{
 list();render();look('all')
 const entry=location.hash.slice(1)||document.body.dataset.preview
 if(entry==='paper')configurePaper()
+if(entry==='clips'){
+  // 独立分享入口只筛选模型，不自动放置或下载。
+  $('query').value='理线夹'
+  $('query').hidden=false
+  $('filters').querySelector('[data-group=peg]').click()
+  $('library').classList.add('open')
+}
 if(['wall','studio','cables'].includes(entry)){
   inspire(entry==='wall'?'studio':entry,entry==='wall'?'wall':entry==='cables'?'route':'all')
   toast('')

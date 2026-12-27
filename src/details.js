@@ -73,6 +73,9 @@ function glasses(g){
 }
 export function loadProps(g,o){
   const t=o.type
+  // 与 cad/clips.py 的圆座同轴。每段等于一个孔距，相邻同向夹的线段首尾相接。
+  if(t==='cliph')cyl(g,ink,0,-9.3,3,2,40).rotation.z=Math.PI/2
+  if(t==='clipv')cyl(g,white,4.9,0,3,2,40)
   if(t==='paper')paper(g,o.pack)
   if(t==='phone'){
     const device=group(g,0,-72,36)

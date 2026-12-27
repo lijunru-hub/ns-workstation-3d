@@ -3,7 +3,16 @@ import {fresh,slots,dim,catalog,item,autoPlace,validated,problem,example,railSna
 import {assembly} from '../src/assembly.js'
 
 assert.equal(slots('hook').length,55)
-for(const type of ['hook','bin','shelf','novosns']){
+for(const type of ['cliph','clipv']){
+  const clip=catalog[type]
+  assert.deepEqual(clip.pegs,[0])
+  assert.equal(slots(type).length,60)
+  assert.equal(slots(type,240).length,0)
+  assert.equal(slots(type,-240).length,0)
+  // 板面 Z=0、板厚 5 mm。夹子最深处距板背 2.25 mm。
+  assert.equal(clip.bounds[0][2],-7.25)
+}
+for(const type of ['hook','bin','shelf','novosns','cliph','clipv']){
   const {pegs}=catalog[type]
   for(const {hx,hy} of slots(type)){
     const j=-hy/20

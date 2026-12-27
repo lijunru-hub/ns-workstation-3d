@@ -21,13 +21,19 @@ rim.position.set(90,150,-180);scene.add(rim)
 const ground=new T.Mesh(new T.PlaneGeometry(1300,1300),new T.ShadowMaterial({opacity:.05}))
 ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;scene.add(ground)
 const output={}
+const views={
+  novosns:[.34,.38,1.6],hook:[1.2,.52,.55],shorthook:[1.2,.52,.55],
+  board:[.58,.36,1.35],loop:[1.2,.78,.84],
+  // 顺着走线方向看进线槽，露出开口与薄背扣。
+  cliph:[1.35,.52,.76],clipv:[.6,1.55,.9]
+}
 for(const key of Object.keys(catalog)){
   const g=model(item(key)),wrap=new T.Group()
   if(['paper','phone','glasses','reel','bits','mail'].includes(key))loadProps(g,item(key))
   const bounds=new T.Box3().setFromObject(g)
   g.position.sub(bounds.getCenter(V()))
   wrap.add(g);scene.add(wrap)
-  const view=key==='novosns'?[.34,.38,1.6]:['hook','shorthook'].includes(key)?[1.2,.52,.55]:key==='board'?[.58,.36,1.35]:key==='loop'?[1.2,.78,.84]:[.78,.82,1.25]
+  const view=views[key]??[.78,.82,1.25]
   camera.position.copy(V(...view).normalize().multiplyScalar(1050));camera.lookAt(0,0,0)
   camera.updateMatrixWorld()
   const screen=new T.Box3()
