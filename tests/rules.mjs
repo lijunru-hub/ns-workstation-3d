@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {fresh,slots,dim,catalog,item,autoPlace,validated,problem,example,railSnap,deskSnap,pegSnap,pose,joins,printable,clone,supports,placedState} from '../src/rules.js'
 import {assembly} from '../src/assembly.js'
 
+assert.deepEqual(fresh().desk,{width:1600,depth:600,side:1600,wing:510,rail:440,height:740})
 assert.equal(slots('hook').length,55)
 for(const type of ['cliph','clipv']){
   const clip=catalog[type]

@@ -104,7 +104,7 @@ for(const [i,o] of [box(A),box([...A]),box(A,orange),box(B,orange),box(),box(A,{
   const b=item('board',{wall:'main',u:160+i*240})
   raw.items.push(b,{...o,parent:b.id,hx:0,hy:-40})
 }
-raw.items.push(item('tissue',{x:1000,z:550}))
+raw.items.push(item('tissue',{x:1000,z:raw.desk.depth-150}))
 const s=validated(raw), rows=groups(s), papers=rows.filter(r=>r.type==='paper')
 assert.equal(rows.length,7)
 assert.equal(rows.find(r=>r.type==='join').count,5)

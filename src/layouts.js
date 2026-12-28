@@ -47,7 +47,7 @@ export function layout(style){
     desk('dock',294,1220,1,teal)
     desk('rack',199,914,1,teal)
     desk('cup',412,873)
-    desk('tray',1414,575,0,orange)
+    desk('tray',1414,530,0,orange)
     desk('files',210,1438,1,ink)
   }
   const out=validated(s)

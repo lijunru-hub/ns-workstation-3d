@@ -1,7 +1,7 @@
 import manifest from '../models/manifest.json' with {type:'json'}
 import {paperSpec} from './paper.js'
 // 桌面为 Y=0，X 沿主桌，Z 沿左翼。u 从内转角起量，板内坐标从上边中点量。
-export const defaults={width:1600,side:1600,depth:700,wing:600,height:740,rail:400}
+export const defaults={width:1600,side:1600,depth:600,wing:510,height:740,rail:440}
 export const fields=[
   ['width','主桌长度',1100,2600],['depth','主桌深度',480,950],
   ['side','侧桌总长',1100,2600],['wing','侧桌深度',420,900],

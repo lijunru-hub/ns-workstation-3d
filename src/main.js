@@ -371,7 +371,7 @@ $('rename').onclick=()=>{
   $('name').value=$('title').textContent;$('name').select()
 }
 $('dimensions').onclick=()=>{
-  promptBox('工位尺寸',`<p>单位为毫米。初始尺寸按视频估算，可用实测值校准。侧桌总长从内转角量到左端，滑槽高度从桌面量到洞洞板顶边。</p>
+  promptBox('工位尺寸',`<p>单位为毫米。默认尺寸可用实测值校准。侧桌总长从内转角量到左端，滑槽高度从桌面量到洞洞板顶边。</p>
   <div id="fields">${fields.map(([k,label,min,max])=>`<label>${label}<input type="number" id="d_${k}" min="${min}" max="${max}" required value="${state.desk[k]}"></label>`).join('')}</div><p>尺寸调整不缩放打印件。若现有摆放超出范围，请先移动对应物品。</p>`,()=>{
     const next=clone(state)
     for(const [k] of fields)next.desk[k]=+$('d_'+k).value
