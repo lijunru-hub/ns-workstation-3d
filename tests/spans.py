@@ -1,8 +1,9 @@
-"""运行 python tests/spans.py。用原板检验跨缝安装和两个纸巾包的顶装路径。
+"""运行 python tests/spans.py。回读直孔整板和连片，检验跨缝安装和两个纸巾包的顶装路径。
 
 毫米，X 右、Y 上、Z 向人。两板顶边均在 Y=0，中央接缝为 X=0。
 依据各模块的挂扣坐标自动添加新款，不读取网页摆件或修改输出文件。
 """
+import json
 from pathlib import Path
 import sys
 
@@ -10,7 +11,8 @@ import manifold3d as m
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cad"))
-import living, novosns, peg, rail, routing, studio
+import living, novosns, peg, routing, studio
+from skadis import MODELS, mounted, solid as mesh_solid
 
 PANEL = 240.0
 PULL = 0.4               # 直接外拉，验证背扣确实能挡住左右两块板
@@ -30,6 +32,14 @@ def solid(mesh, rot):
     obj = m.Manifold(m.Mesh(mounted.astype("f4"), mesh.faces.astype("u4")))
     assert obj.status() == m.Error.NoError and np.isclose(obj.volume(), mesh.volume, rtol=1e-5)
     return obj
+
+
+def fixtures():
+    """从打印文件复原安装姿态，单板与跨缝布局共用这一套实体。"""
+    manifest = json.loads((MODELS / "manifest.json").read_text(encoding="utf8"))
+    board = mesh_solid(mounted("board", manifest))
+    link = mesh_solid(mounted("join", manifest)).translate((0, -230, 0))
+    return board, board.translate((-PANEL/2, 0, 0)), board.translate((PANEL/2, 0, 0)), link
 
 
 def hook_row(xs):
@@ -58,7 +68,7 @@ def check_span(key, xs, obj, panels, link):
     gaps = []
     for delta in steps:
         part = obj.translate(delta)
-        # 两块板单独检查，避免将相接的旧板当成一个共面布尔体。
+        # 两块板单独检查，避免将相接的板当成一个共面布尔体。
         gaps.append(min(fixed.min_gap(part, 0.5) for fixed in (*panels, link)))
     # 每条路径均为刚性平移，两采样点之间的最近距离变化不大于移动量。
     # 任意时刻距最近采样点至多半步，故余量扣除半步后仍为正。
@@ -90,10 +100,7 @@ def check_paper(obj):
 
 
 def check():
-    frames = rail.build()
-    board = solid(frames["board"], rail.ROT["board"])
-    panels = [board.translate((x, 0, 0)) for x in (-PANEL/2, PANEL/2)]
-    link = solid(frames["join"], rail.ROT["join"]).translate((0, -230, 0))
+    board, left, right, link = fixtures()
     found = set()
     for module in (peg, living, routing, studio, novosns):
         meshes = module.build()
@@ -102,7 +109,7 @@ def check():
                 continue
             assert key not in found
             obj = solid(meshes[key], module.ROT[key])
-            check_span(key, xs, obj, panels, link)
+            check_span(key, xs, obj, (left, right), link)
             if key == "novosns":
                 # 单板距顶 100 的同排两个整孔，和装板效果图位置一致。
                 steps = path(100)

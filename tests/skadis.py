@@ -1,4 +1,4 @@
-"""运行 python tests/skadis.py，回读 STL，比对原板和简化的 SKÅDIS 参考孔。
+"""运行 python tests/skadis.py，回读直孔整板 STL、3MF，比对旧板和简化的 SKÅDIS 参考孔。
 
 尺寸为 mm，安装态 X 向右、Y 向上、Z 向人，正面 Z=0。参考孔采用社区
 常用建模尺寸，直壁和双面倒圆仅用于对比，不代表宜家公差或实物试装。
@@ -16,6 +16,9 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 PANEL, THICK, PITCH = 240, 5, 40
 STANDOFF = 6.5                  # 背柱从板背伸出的距离
 THROAT = (5.3197, 15.3197)       # 原板最窄孔宽、高
+SLOT_W, SLOT_H = 5.32, 15.32     # 正式整板的全厚直孔，半圆端 R2.66
+DEPTHS = (0.0001, 2.03374, 2.5, 4.9999)  # 两面、旧板最窄处及中层
+SLOT_TOL = 0.0001                # 板幅内 STL 单精度坐标的尺寸误差
 WIDTH, HEIGHT = 5, 15            # 对照孔两端为半圆，R2.5
 SIDE, RIMS = 160, (0, 1)         # 对照片边长、正反孔口圆角半径
 LIFT, APPROACH = 7.2, 9.25       # 抬高后水平推入，再竖直下放
@@ -30,15 +33,82 @@ def solid(mesh):
 
 
 def mounted(key, manifest):
-    data = manifest[key]
     mesh = trimesh.load_mesh(MODELS / f"{key}.stl", process=False)
     mesh.merge_vertices()
+    return mount(mesh, key, manifest)
+
+
+def mount(mesh, key, manifest):
+    data = manifest[key]
     mesh.vertices = (mesh.vertices - data["delta"]) @ data["rot"]
     assert mesh.is_volume and np.allclose(mesh.bounds, data["bounds"], atol=0.001), key
     return mesh
 
 
-def check_board(mesh):
+def original_board():
+    """原始 STL 的第一轴向下，第二轴向右，第三轴向人。"""
+    mesh = trimesh.load_mesh(MODELS.parent / "old_stl" / "3000.stl", process=False)
+    mesh.merge_vertices()
+    mesh.apply_transform([[0, 1, 0, -PANEL/2], [-1, 0, 0, 0],
+                          [0, 0, 1, 0], [0, 0, 0, 1]])
+    assert mesh.is_volume
+    return mesh
+
+
+def slot_centers():
+    step = PITCH // 2
+    return {(x-PANEL//2, -y) for y in range(step, PANEL, step)
+            for x in range(0, PANEL+1, step) if (x+y) % PITCH == step}
+
+
+def check_slot(points, center, half):
+    """轮廓顶点和线段中点都应落在长圆上，防止用矩形或低分段折线凑外接尺寸。"""
+    r, h = SLOT_W/2, SLOT_H/2
+    local = points - center
+    if half:
+        # 外轮廓的其余部分不属于这个半孔，将右侧也转到局部 +X。
+        local[:, 0] *= -np.sign(center[0])
+        near = (local[:, 0] <= r+SLOT_TOL) & (np.abs(local[:, 1]) <= h+SLOT_TOL)
+        assert np.count_nonzero(near & ~np.roll(near, 1)) == 1, center  # 整段半孔必须连续
+    else:
+        near = np.ones(len(points), dtype=bool)
+    outline = local[near]
+    assert len(outline) and np.allclose([outline.min(0), outline.max(0)],
+                                        [[0 if half else -r, -h], [r, h]],
+                                        atol=SLOT_TOL, rtol=0), center
+    # 只取相邻的有效端点，不能跨过板外部把半孔闭合。
+    mids = ((local + np.roll(local, -1, axis=0))/2)[near & np.roll(near, -1)]
+    x, y = np.vstack((outline, mids)).T
+    radius = np.hypot(x, np.maximum(np.abs(y)-(h-r), 0))
+    # 64 边形弦中点的最大内缩量约 0.0032 mm。
+    assert radius.min() >= r*np.cos(np.pi/64)-SLOT_TOL and radius.max() <= r+SLOT_TOL, center
+
+
+def check_sections(board, depths):
+    centers = slot_centers()
+    expected = {p for p in centers if abs(p[0]) < PANEL/2}
+    halves = centers - expected
+    assert len(expected) == 60 and len(halves) == 12
+    for depth in depths:
+        shapes = board.slice(-depth).to_polygons()
+        holes = [p for p in shapes if np.ptp(p[:, 0]) < PITCH and np.ptp(p[:, 1]) > HEIGHT/2]
+        assert len(holes) == len(expected), depth
+        actual = set()
+        for p in holes:
+            center = tuple(np.rint((p.min(0)+p.max(0))/2).astype(int))
+            check_slot(p, center, False)
+            actual.add(center)
+        assert actual == expected, depth
+        edge = max(shapes, key=lambda p: np.ptp(p[:, 0]))
+        for center in halves:
+            check_slot(edge, center, True)
+        if depth in DEPTHS:
+            sizes = np.array([np.ptp(p, axis=0) for p in holes])
+            print(f"  距正面 {depth:g}，整孔宽 {sizes[:, 0].min():.4f}–{sizes[:, 0].max():.4f}，"
+                  f"高 {sizes[:, 1].min():.4f}–{sizes[:, 1].max():.4f}，两侧各 6 半孔通过")
+
+
+def check_board(mesh, label="STL"):
     # 取面积最大的两个平行板面量厚度，排除背柱和轨道钩。
     flat = np.abs(mesh.face_normals[:, 2]) > 0.99999
     zs, index = np.unique(mesh.triangles_center[flat, 2].round(4), return_inverse=True)
@@ -50,35 +120,31 @@ def check_board(mesh):
     step = PITCH // 2
     reach = back - depth[(np.abs(x) > PANEL/2-step) & (y < step-PANEL)].min()
     assert np.isclose(reach, STANDOFF)
-    # 遍历板内各网格顶点深度的截面，排除外轮廓和小装饰孔，逐孔核对喉口。
-    board = solid(mesh)
-    expected = {(x-PANEL//2, -y) for y in range(step, PANEL, step)
-                for x in range(step, PANEL, step) if (x+y) % PITCH == step}
-    sections = {}
+    # 对所有孔壁三角面直接检查倾斜量，防止只在采样深度满足尺寸。
+    u, v, w = mesh.triangles_center.T
+    walls = (back < w) & (w < front)
+    for cx, cy in slot_centers():
+        local = walls & (np.abs(u-cx) < SLOT_W/2+SLOT_TOL) & (np.abs(v-cy) < SLOT_H/2+SLOT_TOL)
+        assert local.any() and np.max(np.abs(mesh.face_normals[local, 2])) < EPS, (cx, cy)
+    # 直壁可能只有正反两层顶点，主动取截面，并检查所有新增的内部转折深度。
+    depths = sorted(set(DEPTHS) | set(-depth[(back < depth) & (depth < front)]))
+    print(f"{label} {PANEL} × {PANEL}，板厚 {front-back:g}，背柱伸出 {reach:g}，"
+          f"60 整孔、12 半孔，同排同列 {PITCH}，邻排错开 {step}，检查 {len(depths)} 个截面")
+    check_sections(solid(mesh), depths)
+
+
+def check_original():
+    mesh = original_board()
+    old = solid(mesh)
+    sizes = []
     for z in np.unique(mesh.vertices[:, 2]):
-        if not back < z < front:
-            continue
-        holes = [p for p in board.slice(z).to_polygons()
-                 if np.ptp(p[:, 0]) < PITCH and np.ptp(p[:, 1]) > HEIGHT/2]
-        assert len(holes) == len(expected), z
-        sections[z] = holes
-    z = min(sections, key=lambda d: min(np.ptp(p[:, 0]) for p in sections[d]))
-    sizes = np.array([np.ptp(p, 0) for p in sections[z]])
-    centers = [(p.min(0)+p.max(0))/2 for p in sections[z]]
-    assert {tuple(c.round(3)) for c in centers} == expected
-    assert np.allclose(sizes, THROAT, atol=0.001)
-    narrowest = np.min([np.ptp(p, 0) for row in sections.values() for p in row], axis=0)
-    assert np.allclose(sizes, narrowest, atol=0.001)
-    width, height = sizes.mean(0)
-    # 两侧半孔属于外轮廓。取各凹口中直边的两个端点，核对其中点。
-    edge = max(board.slice(z).to_polygons(), key=lambda p: np.ptp(p[:, 0]))
-    rows = np.arange(step, PANEL, PITCH)
-    for sign in (-1, 1):
-        ends = edge[np.isclose(edge[:, 0], sign*(PANEL-width)/2), 1]
-        assert np.allclose(np.sort(-ends).reshape(-1, 2).mean(1), rows)
-    print(f"原板 {PANEL} × {PANEL}，板厚 {front-back:g}，背柱伸出 {reach:g}，"
-          f"整孔 {len(centers)} 个，半孔 {2*len(rows)} 个，同排同列 {PITCH}，邻排错开 {step}")
-    print(f"整孔喉口 {width:.4f} × {height:.4f}，距正面 {-z:.4f}")
+        if -THICK < z < 0:
+            holes = [p for p in old.slice(z).to_polygons()
+                     if np.ptp(p[:, 0]) < PITCH and np.ptp(p[:, 1]) > HEIGHT/2]
+            assert len(holes) == 60, z
+            sizes.append([np.ptp(p, 0) for p in holes])
+    assert np.allclose(np.min(sizes, axis=0), THROAT, atol=0.001)
+    print(f"旧板对照，60 整孔最窄处 {THROAT[0]} × {THROAT[1]}")
 
 
 def reference(rim):
@@ -110,8 +176,17 @@ def compare(panel, key, obj, rim):
 
 
 def main():
+    from verify import read_3mf
+
     manifest = json.loads((MODELS / "manifest.json").read_text(encoding="utf8"))
-    check_board(mounted("board", manifest))
+    check_original()
+    stl = mounted("board", manifest)
+    check_board(stl)
+    file, = (MODELS / "color").glob("board_*.3mf")
+    color = "#" + file.stem.split("_")[-1].lower()
+    colored = mount(read_3mf(file.read_bytes(), color), "board", manifest)
+    assert np.array_equal(stl.triangles, colored.triangles), "3MF 与 STL 表面不一致"
+    check_board(colored, "3MF")
     parts = {k: solid(mounted(k, manifest)).translate((x, 0, 0)) for k, x in OFFSET.items()}
     print(f"简化对照孔 {WIDTH} × {HEIGHT}，板厚 {THICK}，先抬高 {LIFT} 推入再下放。仅为数字采样。")
     for rim in RIMS:

@@ -1,8 +1,8 @@
 """回读正式板挂件的 STL，验证实际夹口、装入与防直拔。运行 python tests/peg_fit.py。
 
 单位 mm，板面 Z=0，板背 Z=-5。横竖理线夹夹口 5.1，其余 5.2。
-直孔板只按各件实用孔位开孔，不含倒圆和扩口。
-每件另选原板的一组整孔核实，短钩下销和理线夹的全板遍历另见 interfaces、clip_fit。
+在正式直孔整板和旧扩口板分别选一组整孔核实，再与等孔距的理想直壁对照。
+短钩下销和理线夹的全板遍历另见 interfaces、clip_fit。
 刚体数字校验不包含打印误差、受力变形或摩擦。
 """
 import json
@@ -10,7 +10,7 @@ import json
 import manifold3d as m
 import numpy as np
 
-from skadis import MODELS, mounted, solid
+from skadis import MODELS, mounted, original_board, solid
 
 
 THICK, SLOT_W, SLOT_H = 5.0, 5.32, 15.32
@@ -107,6 +107,7 @@ def check():
     keys = [k for k, data in manifest.items() if data.get("pegs")]
     assert REQUIRED <= set(keys)
     board = solid(mounted("board", manifest))
+    original = solid(original_board())
     readings, bounds = {}, {}
     for key in keys:
         data = manifest[key]
@@ -123,11 +124,13 @@ def check():
         assert len(hooks) == len(mouths)//3, key
         row = 100 if xs[0] % 40 == 0 else 80
         assert all(abs(x) <= 100 and (x+row-y) % 40 == 20 for x, y in points)
-        old = fit(key, obj, board.translate((0, row, 0)), hooks)
-        new = fit(key, obj, straight(points), hooks)
-        bounds.setdefault(mouth, []).extend([old[1], new[1]])
+        new = fit(key, obj, board.translate((0, row, 0)), hooks)
+        old = fit(key, obj, original.translate((0, row, 0)), hooks)
+        ideal = fit(key, obj, straight(points), hooks)
+        bounds.setdefault(mouth, []).extend([new[1], old[1], ideal[1]])
         readings.setdefault(mouth, []).extend(mouths)
-        print(f"{key:10} {len(hooks)} 扣，夹口 {mouth:.1f}，最小采样间隙 原板 {old[0]:.4f} / 直孔 {new[0]:.4f}，"
+        print(f"{key:10} {len(hooks)} 扣，夹口 {mouth:.1f}，最小采样间隙 "
+              f"整板 {new[0]:.4f} / 旧板 {old[0]:.4f} / 理想直孔 {ideal[0]:.4f}，"
               f"居中伸出板背 {rear:.2f}，压至板面 {rear+gap:.2f}", flush=True)
     for mouth, values in readings.items():
         lower = np.floor((min(bounds[mouth])-EPS)*1e4)/1e4

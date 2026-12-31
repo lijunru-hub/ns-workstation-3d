@@ -176,7 +176,7 @@ export function printPackage(s){
     (s.items.some(o=>o.type==='shorthook')?'双孔短挂钩用 100% 直线填充，侧放免支撑。上背扣与下定位销一起插入同列相距 40 mm 的两个整孔。\r\n':'')+
     'STL 无色。3MF 包含材料显示色，切片时请核实实际耗材和颜色映射。\r\n'+
     (s.items.some(o=>o.type==='novosns')?'铭牌双色 3MF 请在 Bambu Studio 中打开为项目。耗材 1 打印牌面，耗材 2 打印凹字、图标底面和背扣。字面朝下，翻看底面可见配色。\r\n':'')+
-    '原板 240 × 240 mm。先试打单钩和连接片，核实挂轨上方 0.4 mm 余量。板挂件先抬高 7.2 mm，插入后下放。')
+    '洞洞板 240 × 240 × 5 mm，双面直孔。正面贴床，三段背钩钩唇下加支撑。仅用整孔，避开拼缝。先试打单钩和连接片，核实挂轨上方 0.4 mm 余量。板挂件先抬高 7.2 mm，插入后下放。')
   return zipSync(files,{level:5})
 }
 export function download(name,data,type='application/octet-stream'){

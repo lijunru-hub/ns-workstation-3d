@@ -1,4 +1,4 @@
-"""回读横竖夹 STL。单位 mm，夹口 5.1，原板厚 5，背后按 3 净空，实心线径取上限 4.5。"""
+"""回读直孔整板和横竖夹 STL。单位 mm，夹口 5.1，板厚 5，背后按 3 净空，实心线径取上限 4.5。"""
 import json
 import numpy as np
 import trimesh

@@ -13,7 +13,7 @@ import manifold3d as m
 import numpy as np
 import trimesh
 
-from spans import EPS, PANEL, PULL, STEP, path, rail, solid
+from spans import EPS, PANEL, PULL, STEP, path, fixtures as board_fixtures
 from peg_fit import dimensions, straight
 from verify import check, read_3mf
 
@@ -137,7 +137,7 @@ def fit_board(obj, dims, fixtures):
         for fixed in (board, left if x < 0 else right, flat):
             check((fixed ^ pulled).volume() > 0.01, f"X={x} 的背扣缺少防脱止挡")
     check(abs((link ^ seated).volume()) < EPS, "与背柱连片干涉")
-    return f"{len(xs)} 钩，距顶 {row}，原板/跨缝/直孔各 {len(steps)} 点，间隙下界 {minimum-STEP/2:.3f} mm"
+    return f"{len(xs)} 钩，距顶 {row}，整板/跨缝/理想直孔各 {len(steps)} 点，间隙下界 {minimum-STEP/2:.3f} mm"
 
 
 def main():
@@ -151,10 +151,7 @@ def main():
         found = list(src.glob("paper_*.stl")) if src.is_dir() else [src]
         check(found and all(f.is_file() for f in found), f"{src} 未找到抽纸巢 STL")
         files.update(found)
-    frame = rail.build()
-    board = solid(frame["board"], rail.ROT["board"])
-    link = solid(frame["join"], rail.ROT["join"]).translate((0, -230, 0))
-    fixtures = board, board.translate((-120, 0, 0)), board.translate((120, 0, 0)), link
+    fixtures = board_fixtures()
     failed, count3mf = [], 0
     for file in sorted(files):
         try:

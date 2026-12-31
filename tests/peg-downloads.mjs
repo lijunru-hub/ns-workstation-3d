@@ -1,6 +1,7 @@
 // node tests/peg-downloads.mjs [站点URL]。省略 URL 时用本机临时 HTTP 服务。
 // 夹口为板前止挡到背舌内侧净距。13 款 5.2 mm，横竖夹 5.1 mm。
 // 板厚 5，标准舌厚 3，理线夹舌厚 2，扣颈 4.8 × 3.2，下放 7.2。
+// 整板 240 × 240 × 5，含背钩 17.5。5.32 × 15.32 直孔，40 孔距、错开 20，单位 mm。
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -16,11 +17,14 @@ mkdirSync(join(root,'tests','out'),{recursive:true})
 const read = (...path) => readFileSync(join(root,...path))
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const manifest = JSON.parse(read('models','manifest.json'))
+const oldBoard='e53b746798f22640c653b19cc5fa6793eaa136f8d69b7ad1c6a39892ef02a8f5'
+const side=240,pitch=40,step=pitch/2,width=5.32,height=15.32
+const depths=[.0001,2.03374,2.5,4.9999]
 const pages = {'/':'index.html', '/studio/':'焕新工位.html'}
 const out = mkdtempSync(join(root,'tests','out','live-peg-'))
 const report = {root,out,pages:{}}
 const save = () => writeFileSync(join(out,'results.json'), JSON.stringify(report,null,2))
-console.log('下载验收 13×5.2 + 2×5.1',out)
+console.log('下载验收 直孔整板 + 13×5.2 + 2×5.1',out)
 
 // 固定布局仅含型号、位置和默认色。使用网页已有的导入和打印包按钮获取文件。
 // 不调用待测目录的 export.js，也不把本地 STL 注入页面。
@@ -30,23 +34,70 @@ const positions = {
   bits:[1,0,-20],mail:[4,0,-60],bridge:[2,80,-160,1],novosns:[1,-120,-220,2],
   shorthook:[1,80,-60],cliph:[1,-80,-20],clipv:[1,80,-20]
 }
-const keys=Object.keys(positions)
+const accessories=Object.keys(positions),keys=['board',...accessories]
 const layout = {version:1,title:'背扣验收',
   desk:{width:1600,side:1600,depth:700,wing:600,height:740,rail:400},
   items:[550,790,1030,1337.5].map((u,i)=>({id:'b'+(i+1),type:'board',u,wall:'side',color:'#6488dc',tint:false,r:0}))
 }
+const boardCount=layout.items.length
 const colorFiles=readdirSync(join(root,'models','color'))
 const colored={}
 for(const key of keys){
   const colors=colorFiles.filter(f=>f.startsWith(key+'_') && /_[0-9a-f]{6}\.3mf$/i.test(f))
   assert.equal(colors.length,1,key+' 默认色不唯一')
   colored[key]=colors[0]
+  if(key==='board')continue
   const [parent,hx,hy,peer]=positions[key]
   layout.items.push({id:'p_'+key,type:key,parent:'b'+parent,hx,hy,...(peer?{peer:'b'+peer}:{}),
     color:'#'+colors[0].slice(-10,-4),tint:false,r:0})
 }
 const fixture=join(out,'layout.json')
 writeFileSync(fixture,JSON.stringify(layout,null,2))
+
+// 循环置换坐标轴，沿指定方向求与所有三角面的交点，合并落在共享边上的重复值。
+function intersections(v,axis,x,y){
+  const u=(axis+1)%3,w=(axis+2)%3,points=[]
+  for(let i=0;i<v.length;i+=9){
+    const ax=v[i+u],ay=v[i+w],bx=v[i+3+u]-ax,by=v[i+3+w]-ay,cx=v[i+6+u]-ax,cy=v[i+6+w]-ay
+    const det=bx*cy-cx*by
+    if(Math.abs(det)<1e-12)continue
+    const s=((x-ax)*cy-(y-ay)*cx)/det,t=(bx*(y-ay)-by*(x-ax))/det
+    if(s>=-1e-8 && t>=-1e-8 && s+t<=1+1e-8)points.push(v[i+axis]*(1-s-t)+s*v[i+3+axis]+t*v[i+6+axis])
+  }
+  return points.sort((a,b)=>a-b).filter((p,i,a)=>!i||p-a[i-1]>1e-5)
+}
+
+// 打印坐标。每层沿每排和每列穿过孔心，整孔量宽高，半孔量单侧深度及开口高度。
+function boardSections(v){
+  const range=a=>[Math.min(...a),Math.max(...a)].map(n=>+n.toFixed(6))
+  return depths.map(z=>{
+    const columns=new Map(),widths=[],halves=[],heights=[]
+    for(let x=0;x<=side;x+=step){
+      // 半孔取紧邻侧边的截线，避免射线落在板侧面。去掉两端外轮廓交点。
+      const inside=Math.min(side-.0001,Math.max(.0001,x))
+      columns.set(x,intersections(v,1,z,inside).slice(1,-1))
+    }
+    for(let y=step;y<side;y+=step){
+      const row=intersections(v,0,y,z)
+      if(y%pitch){row.unshift(0);row.push(side)} // 用板边补齐半孔的外端
+      else{row.shift();row.pop()}
+      for(let x=(y+step)%pitch;x<=side;x+=pitch){
+        const [l,r]=row.splice(0,2),[t,b]=columns.get(x).splice(0,2)
+        const limit=[Math.max(0,x-width/2),Math.min(side,x+width/2),y-height/2,y+height/2]
+        assert([l,r,t,b].every((n,i)=>Math.abs(n-limit[i])<.0001),
+          `board 孔心 (${x},${y}) Z=${z}，X=[${l},${r}] Y=[${t},${b}]`)
+        const spans=x===0||x===side?halves:widths
+        spans.push(r-l)
+        heights.push(b-t)
+      }
+      assert.equal(row.length,0,'整板横截线有额外交点')
+    }
+    for(const col of columns.values())assert.equal(col.length,0,'整板纵截线有额外交点')
+    assert.equal(widths.length,60)
+    assert.equal(halves.length,12)
+    return {z,full:widths.length,half:halves.length,width:range(widths),halfWidth:range(halves),height:range(heights)}
+  })
+}
 
 // 还原打印坐标至安装态。取穿过舌面与止挡面的射线，在每个扣沿宽度量三次。
 function measure(key,bytes,info){
@@ -56,20 +107,15 @@ function measure(key,bytes,info){
   const v=new Float64Array(n*9)
   for(let i=0;i<n;i++)for(let j=0;j<3;j++){
     const p=96+i*50+j*12
+    if(key==='board'){
+      for(let k=0;k<3;k++)v[i*9+j*3+k]=bytes.readFloatLE(p+4*k)
+      continue
+    }
     const a=bytes.readFloatLE(p)-d[0],b=bytes.readFloatLE(p+4)-d[1],c=bytes.readFloatLE(p+8)-d[2]
     for(let k=0;k<3;k++)v[i*9+j*3+k]=a*r[0][k]+b*r[1][k]+c*r[2][k]
   }
-  function hits(x,y){
-    const zs=[]
-    for(let i=0;i<v.length;i+=9){
-      const ax=v[i],ay=v[i+1],bx=v[i+3]-ax,by=v[i+4]-ay,cx=v[i+6]-ax,cy=v[i+7]-ay
-      const det=bx*cy-cx*by
-      if(Math.abs(det)<1e-12)continue
-      const s=((x-ax)*cy-(y-ay)*cx)/det,t=(bx*(y-ay)-by*(x-ax))/det
-      if(s>=-1e-8 && t>=-1e-8 && s+t<=1+1e-8)zs.push(v[i+2]*(1-s-t)+s*v[i+5]+t*v[i+8])
-    }
-    return zs.sort((a,b)=>a-b).filter((z,i,a)=>!i||z-a[i-1]>1e-5)
-  }
+  if(key==='board')return {sections:boardSections(v)}
+  const hits=(x,y)=>intersections(v,2,x,y)
   const clip=key==='cliph'||key==='clipv'
   const goal=clip?5.1:5.2
   assert.equal(info.throat,goal,key+' 清单夹口')
@@ -94,6 +140,7 @@ function measure(key,bytes,info){
 // STL 与 3MF 均按 float32 顶点比对。单色保留面序，双色铭牌消去两件交界的成对反向封口面。
 function compareMesh(key,stl,xml,multi){
   const count=stl.readUInt32LE(80)
+  const board=key==='board'?new Float64Array(count*9):null
   const read=(i,j)=>{
     const p=96+50*i+12*j
     return [stl.readFloatLE(p),stl.readFloatLE(p+4),stl.readFloatLE(p+8)]
@@ -111,6 +158,7 @@ function compareMesh(key,stl,xml,multi){
         for(let j=0;j<3;j++){
           const [a,b,c]=read(triangles,j),[x,y,z]=tri[j]
           assert(a===x&&b===y&&c===z,key+' 3MF 与 STL 几何不符，面 '+triangles)
+          if(board)board.set(tri[j],triangles*9+j*3)
         }
       }else if(faces.delete(cyclic([tri[2],tri[1],tri[0]]))){
         assert(tri.every(v=>Math.abs(v[2]-.8)<1e-5),'铭牌封口面高度错误')
@@ -126,7 +174,7 @@ function compareMesh(key,stl,xml,multi){
     for(let i=0;i<count;i++)assert(faces.delete(cyclic([read(i,0),read(i,1),read(i,2)])),'铭牌分件几何改变')
     assert.equal(faces.size,0)
   }
-  return {triangles,caps,external:count}
+  return {triangles,caps,external:count,...(board?{sections:boardSections(board)}:{})}
 }
 
 function checkColor(key,bytes,filename,stl){
@@ -175,16 +223,33 @@ async function download(page,folder,entry,color){
     const row=csv.find(line=>line.startsWith('"'+key+'",'))
     assert(row?.includes('"'+file+'"')&&row.includes('"'+info.size.join(' × ')+'"')&&row.includes(info.notes),
       key+' 清单型号、尺寸或打印说明与基准不符')
-    if(color)entry.models[key].mf=checkColor(key,bytes,filename,readFileSync(join(folder,'models',key+'.stl')))
-    else{
+    if(key==='board')assert.equal(row.split('","')[2],String(boardCount),'整板数量')
+    if(color){
+      const model=entry.models[key]
+      model.mf=checkColor(key,bytes,filename,readFileSync(join(folder,'models',key+'.stl')))
+      if(key==='board')assert.deepEqual(model.mf.geometry.sections,model.sections)
+    }else{
       const sha256=digest(bytes)
+      if(key==='board')assert.notEqual(sha256,oldBoard,'仍为双面扩口旧板')
       assert.equal(sha256,info.sha256,key+' STL 与清单不符')
       assert.equal(sha256,digest(read('models',filename)),key+' STL 与基准不符')
       entry.models[key]={sha256,...measure(key,bytes,info)}
     }
   }
-  console.log(entry.path,label,'15/15',entry[label+'ZipSha256'].slice(0,16))
+  console.log(entry.path,label,'整板 60 整孔 + 12 半孔，15 款配件',entry[label+'ZipSha256'].slice(0,16))
   save()
+}
+
+// 通过网页控件放置、放大一块空板，便于检查实际 WebGL 渲染的孔口。
+async function inspectBoard(page,folder){
+  await page.click('#clear')
+  await page.click('#ok')
+  await page.click('#list [data-type=board]')
+  await page.click('#wallView')
+  for(let i=0;i<7;i++)await page.click('#zoomIn')
+  await page.waitForSelector('#toast',{state:'hidden'})
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  await page.screenshot({path:join(folder,'board-detail.png')})
 }
 
 let server,browser
@@ -218,7 +283,8 @@ try{
     await page.waitForFunction(()=>document.querySelector('#nprint').textContent==='21')
     await download(page,folder,entry,false)
     await download(page,folder,entry,true)
-    const lines=Object.values(entry.models).flatMap(o=>o.readings)
+    await inspectBoard(page,folder)
+    const lines=accessories.flatMap(k=>entry.models[k].readings)
     assert.equal(lines.length,90)
     assert.deepEqual(entry.errors,[])
     writeFileSync(join(folder,'models','manifest.json'),JSON.stringify(Object.fromEntries(keys.map(k=>[k,manifest[k]])),null,2))

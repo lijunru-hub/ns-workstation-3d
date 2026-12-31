@@ -8,12 +8,18 @@ from pathlib import Path
 
 import cadquery as cq
 import numpy as np
+import shapely
 import trimesh
 
-# 原板 240 × 240 × 5，含背钩厚 17.5，安装孔和圆角完整使用原始网格。
+# 原件限定板体 240 × 240 × 5，含背钩深 17.5，四角 R10。仅重建挂孔。
+# 竖向长圆孔 5.32 × 15.32，含两端半圆，穿满 5 mm，双面无倒角。
+# 60 个整孔、左右各 6 个半孔。扣颈宽 4.8，横向每侧 0.26。
 BOARD_FILE = Path(__file__).resolve().parents[1] / "old_stl" / "3000.stl"
 BOARD_WIDTH = 240.0
 PLATE = 5.0
+CORNER = 10.0
+PITCH, SLOT_W, SLOT_H = 40., 5.32, 15.32
+NECK, QUARTER_SEGMENTS = 4.8, 24     # 每个四分之一圆的线段数
 STANDOFF = 6.5                       # 原板支脚从背面伸出
 BACK = PLATE + STANDOFF              # 挡板平面在 Z = -11.5
 HOOK_WIDTH = 35.0
@@ -63,7 +69,7 @@ ROT = {
     "loop":  [[0, 0, 1], [0, -1, 0], [1, 0, 0]],
 }
 NOTES = {
-    "board": "原板正面朝下，背钩向上，建议在三段钩唇下局部支撑并确认热床净宽至少 240 mm。",
+    "board": "双面直孔 5.32 × 15.32 mm，边缘半孔不可挂。正面贴床，背钩向上，三段钩唇下加局部支撑。有效打印面积至少 240 × 240 mm。",
     "join": "大平面贴床，孔轴竖直，免支撑。先套入两块板下方相邻的背柱，再一起上轨。",
     "cable": "挂钩顶面朝下，免支撑，建议加 6 mm 外防翘边。钩顶加厚 0.4 mm，先确认上方净空。",
     "loop": "左侧面平放，免支撑，建议 5 圈外壁。钩顶加厚 0.4 mm，先确认上方净空。",
@@ -101,12 +107,87 @@ def _rail(front, height):
     return _rounded(_side(-HOOK_WIDTH / 2), front + foot + HOOK_PROFILE).extrude(HOOK_WIDTH)
 
 
+def _boundary(triangles):
+    """找出尚未封口的边，方向沿已保留的三角面。"""
+    soup = np.asarray(triangles).reshape(-1, 3)
+    mesh = trimesh.Trimesh(soup, np.arange(len(soup)).reshape(-1, 3))
+    single = trimesh.grouping.group_rows(mesh.edges_sorted, require_count=1)
+    return mesh.vertices[mesh.edges[single]]
+
+
+def _slot_walls():
+    """打印坐标。用同一条半槽曲线生成整孔和边缘开口，法向朝孔内。"""
+    radius, offset = SLOT_W / 2, (SLOT_H - SLOT_W) / 2
+    assert .2 <= radius - NECK / 2 <= .3 and offset > 0
+    assert min(PLATE, PITCH / 2 - SLOT_H / 2 - CORNER) >= 1.6
+    angle = np.linspace(0, np.pi / 2, QUARTER_SEGMENTS + 1)
+    arc = np.column_stack((radius * np.sin(angle), -offset - radius * np.cos(angle)))
+    half = np.vstack((arc, arc[::-1] * [1, -1]))
+    whole = np.vstack((half, half[-2::-1] * [-1, 1]))  # 两半共用顶点，末点回到起点
+    for row, y in enumerate(np.arange(PITCH / 2, BOARD_WIDTH, PITCH / 2)):
+        for x in np.arange(row % 2 * PITCH / 2, BOARD_WIDTH + 1, PITCH):
+            if x == 0:
+                path = half[::-1]
+            elif x == BOARD_WIDTH:
+                path = half * [-1, 1]
+            else:
+                path = whole[::-1]
+            xy = path + [x, y]
+            front = np.column_stack((xy, np.zeros(len(xy))))
+            back = front + [0, 0, PLATE]
+            for a, b, c, d in zip(front, front[1:], back[1:], back):
+                yield [a, b, c]
+                yield [a, c, d]
+
+
 def _board():
-    mesh = trimesh.load_mesh(BOARD_FILE, process=False)
-    mesh.merge_vertices()
-    # 原件的 x 是下行距离，y 是从左往右的距离，z 已是负的背向深度。
-    mesh.apply_transform([[0, 1, 0, -BOARD_WIDTH / 2], [-1, 0, 0, 0],
-                          [0, 0, 1, 0], [0, 0, 0, 1]])
+    # 在打印坐标下操作。旧件两面都已扩口，不能直接切小孔。
+    # 保留背钩、背柱及其贯通孔、上下边和四角的原始三角面。
+    original = trimesh.load_mesh(BOARD_FILE, process=False)
+    t = original.triangles[:, :, [1, 0, 2]] * [1, 1, -1]
+    x, y, z = np.moveaxis(t, 2, 0)
+    dx, dy = np.minimum(x, BOARD_WIDTH - x), np.minimum(y, BOARD_WIDTH - y)
+    corner = ((dx <= CORNER) & (dy <= CORNER)).all(axis=1)
+    rim = (dy == 0).all(axis=1) | corner
+    faces = list(t[(z.max(axis=1) > PLATE) | (rim & (np.ptp(z, axis=1) > 0))])
+
+    # 四个最外侧旧扩口都削到了外圆角。仅将截断处接回侧边切点。
+    for a, b in _boundary(faces):
+        if a[2] != b[2] and a[0] != b[0]:
+            side = 0 if a[0] < BOARD_WIDTH / 2 else BOARD_WIDTH
+            end = CORNER if a[1] < BOARD_WIDTH / 2 else BOARD_WIDTH - CORNER
+            depth = 0 if a[2] + b[2] < PLATE else PLATE
+            faces.append([b, a, [side, end, depth]])
+    faces.extend(_slot_walls())
+
+    # 每侧 6 个半孔之间及两端共 7 段直边。保留圆角切点处原件的分段。
+    edges = _boundary(faces)
+    for side in (0, BOARD_WIDTH):
+        rows = edges[(edges[:, :, 0] == side).all(axis=1), :, 1:]
+        y, z = rows.reshape(-1, 2).T
+        ys = np.unique(y)
+        assert len(ys) == 14
+        for lo, hi in ys.reshape(-1, 2):
+            border = [(lo, h) for h in np.unique(z[y == lo])[::-1]]
+            border += [(hi, h) for h in np.unique(z[y == hi])]
+            for tri in shapely.constrained_delaunay_triangles(shapely.Polygon(border)).geoms:
+                yz = shapely.orient_polygons(tri, exterior_cw=side == 0).exterior.coords
+                faces.append([[side, s, h] for s, h in yz[:3]])
+
+    # 按实有边界补正背平面。受约束三角剖分保留每条公共边，无重叠盖面。
+    edges = _boundary(faces)
+    for depth in (0, PLATE):
+        lines = edges[(edges[:, :, 2] == depth).all(axis=1), :, :2]
+        surface = max(shapely.polygonize(shapely.linestrings(lines)).geoms, key=lambda p: p.area)
+        assert surface.is_valid and len(surface.interiors) == 64  # 60 整孔 + 四柱
+        caps = shapely.constrained_delaunay_triangles(surface)
+        xy = shapely.get_coordinates(shapely.orient_polygons(caps, exterior_cw=depth == 0))
+        faces.extend(np.column_stack((xy, np.full(len(xy), depth))).reshape(-1, 4, 3)[:, :3])
+    vertices = np.asarray(faces).reshape(-1, 3)
+    mesh = trimesh.Trimesh(vertices, np.arange(len(vertices)).reshape(-1, 3))
+    assert mesh.is_volume and mesh.body_count == 1 and mesh.euler_number == 2 - 2 * 64
+    # 从正面贴床的打印姿态转回安装态，上缘中点为原点。
+    mesh.vertices = (mesh.vertices - [BOARD_WIDTH / 2, 0, 0]) @ ROT["board"]
     return mesh
 
 

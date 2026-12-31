@@ -13,7 +13,7 @@
 
 ## 板挂模型更新验收
 
-在同版目录运行 `node tests/deployment.mjs 站点URL`，核对三份网页和单件下载，包括 `/#fit` 的双面直孔试板和 `/#clips` 的横竖理线夹。再运行 `node tests/peg-downloads.mjs 站点URL`。脚本在首页、双屏示例页中分别导入固定布局，下载 STL 和 3MF 包。逐件核对摘要、夹口截线、三角面和分色，下载文件及报告存入 `tests/out/live-peg-*/`。不传 URL 时只做本地验收。
+在同版目录运行 `node tests/deployment.mjs 站点URL`，核对三份网页和单件下载，包括 `/#fit` 的双面直孔试板和 `/#clips` 的横竖理线夹。再运行 `node tests/peg-downloads.mjs 站点URL`。脚本在首页、双屏示例页中分别导入固定布局，下载 STL 和 3MF 包。对整板逐件核对摘要、数量、三角面、配色和 60 整孔及 12 半孔在四个深度的截面。另查 15 款配件的夹口及分色。下载文件、孔口放大截图和报告存入 `tests/out/live-peg-*/`。不传 URL 时只做本地验收。
 
 ## 自动发布
 
