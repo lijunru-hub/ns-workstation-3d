@@ -3,14 +3,14 @@
   "desk": {
     "width": 1600,
     "side": 1600,
-    "depth": 700,
-    "wing": 600,
+    "depth": 600,
+    "wing": 510,
     "height": 740,
-    "rail": 400
+    "rail": 440
   },
   "items": [
     {
-      "id": "imy3vlfov1",
+      "id": "imyayswzh1",
       "type": "board",
       "color": "#245c60",
       "tint": true,
@@ -19,7 +19,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlfov2",
+      "id": "imyayswzh2",
       "type": "board",
       "color": "#f6f1e5",
       "tint": true,
@@ -28,7 +28,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlfov3",
+      "id": "imyayswzh3",
       "type": "board",
       "color": "#f6f1e5",
       "tint": true,
@@ -37,7 +37,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlfov4",
+      "id": "imyayswzh4",
       "type": "board",
       "color": "#db8762",
       "tint": true,
@@ -46,7 +46,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlfov5",
+      "id": "imyayswzh5",
       "type": "board",
       "color": "#245c60",
       "tint": true,
@@ -55,100 +55,100 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlfov6",
+      "id": "imyayswzh6",
       "type": "phone",
       "color": "#f2b756",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov1",
+      "parent": "imyayswzh1",
       "hx": -60,
       "hy": -100
     },
     {
-      "id": "imy3vlfov7",
+      "id": "imyayswzh7",
       "type": "paper",
       "color": "#ed8452",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov1",
+      "parent": "imyayswzh1",
       "hx": 120,
       "hy": -40,
-      "peer": "imy3vlfov2"
+      "peer": "imyayswzh2"
     },
     {
-      "id": "imy3vlfov8",
+      "id": "imyayswzh8",
       "type": "comb",
       "color": "#245c60",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov1",
+      "parent": "imyayswzh1",
       "hx": 120,
       "hy": -180,
-      "peer": "imy3vlfov2"
+      "peer": "imyayswzh2"
     },
     {
-      "id": "imy3vlfov9",
+      "id": "imyayswzh9",
       "type": "bin",
       "color": "#245c60",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov2",
+      "parent": "imyayswzh2",
       "hx": 60,
       "hy": -100
     },
     {
-      "id": "imy3vlfova",
+      "id": "imyayswzha",
       "type": "bits",
       "color": "#344457",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov3",
+      "parent": "imyayswzh3",
       "hx": 0,
       "hy": -100
     },
     {
-      "id": "imy3vlfovb",
+      "id": "imyayswzhb",
       "type": "glasses",
       "color": "#ed8452",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov3",
+      "parent": "imyayswzh3",
       "hx": 0,
       "hy": -200
     },
     {
-      "id": "imy3vlfovc",
+      "id": "imyayswzhc",
       "type": "reel",
       "color": "#f6f1e5",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov4",
+      "parent": "imyayswzh4",
       "hx": -40,
       "hy": -100
     },
     {
-      "id": "imy3vlfovd",
+      "id": "imyayswzid",
       "type": "bridge",
       "color": "#f6f1e5",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov4",
+      "parent": "imyayswzh4",
       "hx": 120,
       "hy": -160,
-      "peer": "imy3vlfov5"
+      "peer": "imyayswzh5"
     },
     {
-      "id": "imy3vlfove",
+      "id": "imyayswzie",
       "type": "hook",
       "color": "#f2b756",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfov5",
+      "parent": "imyayswzh5",
       "hx": 60,
       "hy": -80
     },
     {
-      "id": "imy3vlfovf",
+      "id": "imyayswzif",
       "type": "loop",
       "color": "#ed8452",
       "tint": true,
@@ -157,7 +157,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlfovg",
+      "id": "imyayswzig",
       "type": "duct",
       "color": "#245c60",
       "tint": true,
@@ -166,7 +166,7 @@
       "wall": "main"
     },
     {
-      "id": "imy3vlfovh",
+      "id": "imyayswzih",
       "type": "duct",
       "color": "#245c60",
       "tint": true,
@@ -175,7 +175,7 @@
       "wall": "main"
     },
     {
-      "id": "imy3vlfovi",
+      "id": "imyayswzii",
       "type": "duct",
       "color": "#245c60",
       "tint": true,
@@ -184,7 +184,7 @@
       "wall": "main"
     },
     {
-      "id": "imy3vlfovj",
+      "id": "imyayswzij",
       "type": "board",
       "color": "#f6f1e5",
       "tint": true,
@@ -193,17 +193,17 @@
       "wall": "main"
     },
     {
-      "id": "imy3vlfovk",
+      "id": "imyayswzik",
       "type": "mail",
       "color": "#8ebcab",
       "tint": true,
       "r": 0,
-      "parent": "imy3vlfovj",
+      "parent": "imyayswzij",
       "hx": 0,
       "hy": -60
     },
     {
-      "id": "imy3vlfovl",
+      "id": "imyayswzil",
       "type": "screen27",
       "color": "#394251",
       "tint": false,
@@ -212,7 +212,7 @@
       "z": 155
     },
     {
-      "id": "imy3vlfovm",
+      "id": "imyayswzim",
       "type": "screen24",
       "color": "#485364",
       "tint": false,
@@ -222,7 +222,7 @@
       "portrait": true
     },
     {
-      "id": "imy3vlfovn",
+      "id": "imyayswzin",
       "type": "laptop",
       "color": "#a3adb9",
       "tint": false,
@@ -231,7 +231,7 @@
       "z": 424
     },
     {
-      "id": "imy3vlfovo",
+      "id": "imyayswzio",
       "type": "keys",
       "color": "#414751",
       "tint": false,
@@ -240,7 +240,7 @@
       "z": 462
     },
     {
-      "id": "imy3vlfovp",
+      "id": "imyayswzip",
       "type": "mouse",
       "color": "#626877",
       "tint": false,
@@ -249,7 +249,7 @@
       "z": 486
     },
     {
-      "id": "imy3vlfovq",
+      "id": "imyayswziq",
       "type": "plant",
       "color": "#f4efe6",
       "tint": false,
@@ -258,7 +258,7 @@
       "z": 372
     },
     {
-      "id": "imy3vlfovr",
+      "id": "imyayswzir",
       "type": "dock",
       "color": "#245c60",
       "tint": true,
@@ -267,7 +267,7 @@
       "z": 1220
     },
     {
-      "id": "imy3vlfovs",
+      "id": "imyayswzis",
       "type": "rack",
       "color": "#245c60",
       "tint": true,
@@ -276,7 +276,7 @@
       "z": 914
     },
     {
-      "id": "imy3vlfovt",
+      "id": "imyayswzit",
       "type": "cup",
       "color": "#e8ae45",
       "tint": false,
@@ -285,16 +285,16 @@
       "z": 873
     },
     {
-      "id": "imy3vlfovu",
+      "id": "imyayswziu",
       "type": "tray",
       "color": "#ed8452",
       "tint": true,
       "r": 0,
       "x": 1414,
-      "z": 575
+      "z": 530
     },
     {
-      "id": "imy3vlfovv",
+      "id": "imyayswziv",
       "type": "files",
       "color": "#344457",
       "tint": true,

@@ -25,7 +25,7 @@ const pack=async(a,b,c)=>{for(const [i,n] of [a,b,c].entries())await p.fill('#pa
 try{
   await p.goto(pathToFileURL(resolve('抽纸盒定制.html')).href)
   await shot('preview/paper-editor')
-  assert.equal(await p.textContent('#pcResult'),'162 × 99 × 85.5 mm')
+  assert.equal(await p.textContent('#pcResult'),'162 × 99 × 85.2 mm')
   assert.match(await p.textContent('#hookData'),/4 个挂钩/)
   await click('[data-pv=back]');await shot('preview/paper-back')
   for(const selector of ['#getStl','#get3mf']){

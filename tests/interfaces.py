@@ -12,7 +12,8 @@ from skadis import mounted
 
 # 短钩上孔定位，板上 40 mm 同列孔距，抬高 7.2 mm 后从前方推入。
 STEP, APPROACH, PULL = 0.09, 9.0, 0.4
-MIN_GAP, EPS = 0.2, 1e-5
+# 5.2 纯硬扣夹住 5 厚板，居中时前后各 0.10。半步 0.045，保守下界须过 0.05。
+BOARD_GAP, MIN_BOUND, EPS = 0.10, 0.05, 1e-5
 
 def solid(mesh):
     part=m.Manifold(m.Mesh(mesh.vertices.astype('f4'),mesh.faces.astype('u4')))
@@ -41,7 +42,7 @@ def check_short_hook():
     closest = min(board.min_gap(hook.translate(delta).translate(pos), 0.5)
                   for delta in path for pos in pairs)
     # 整段刚体平移的任意时刻距最近样本至多半步。
-    assert closest - STEP/2 > MIN_GAP + EPS, closest
+    assert abs(closest - BOARD_GAP) < EPS and closest - STEP/2 > MIN_BOUND + EPS, closest
     for pos in pairs:
         seated = hook.translate(pos)
         assert abs((board ^ seated).volume()) < EPS

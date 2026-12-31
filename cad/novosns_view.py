@@ -1,7 +1,7 @@
 """python cad/novosns_view.py 生成双色装板效果。单位 mm，安装轴 X 右、Y 上、Z 向前。
 
 原板 240 × 240 × 5，孔 5.32 × 15.32，选距顶 100 的一行。铭牌 118 × 36 × 3.6，
-无通孔，凹字下壁厚 2.8，含扣深 12.1，前 0.8 换色。模型尺寸以两个 CAD 模块为准。
+无通孔，凹字至浅窝最薄 2.2，含扣深 11.8，前 0.8 换色。模型尺寸以两个 CAD 模块为准。
 """
 from math import pi, sin, sqrt
 from pathlib import Path

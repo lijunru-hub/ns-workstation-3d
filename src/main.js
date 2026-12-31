@@ -3,6 +3,8 @@ import {assembly} from './assembly.js'
 import {layout} from './layouts.js'
 import {Sparkles,Cable,Eye,EyeOff,Layers,Link2,Unlink,Pencil,Undo2,Redo2,FolderOpen,Save,Download,Search,X,Box,Monitor,LayoutTemplate,CircleHelp,Boxes,SlidersHorizontal,Plus,Minus,Scan,Grid2x2,Trash2,MousePointer2,Mouse,Hand,Magnet,ChevronDown,Focus,Copy,RotateCw,Palette,Check,ArrowRightLeft,FlipHorizontal2} from 'lucide'
 import thumbs from './thumbs.json'
+import fitStl from '../samples/straight-two/board_straight.stl'
+import fitProject from '../samples/straight-two/board_straight.3mf'
 import {catalog,spec,resizePaper,kind,isDesk,dim,types,byId,clone,fresh,item,joins,printable,validated,example,autoPlace,problem,fields,clamp,railSnap,mountedOn,swapMount,placedState,joinedGroup,canSpan,supports} from './rules.js'
 import {stage} from './stage.js'
 import {download,printPackage,groups,partFile} from './export.js'
@@ -115,9 +117,27 @@ function savePart(o,usePreviewColors){
   const part=partFile(o,usePreviewColors)
   download(part.filename,part.bytes)
 }
+function badgeDownloads(o,bar,projectId,stlId){
+  bar.innerHTML=`<button type="button" id="${projectId}">${icon('Download')}双色 3MF</button>
+    <button type="button" id="${stlId}">${icon('Download')}单色 STL</button>`
+  $(projectId).onclick=()=>savePart(o,true)
+  $(stlId).onclick=()=>savePart({...o,tint:false},false)
+}
+// 试板只用于核对夹口，单独下载，不改变工位、整板或打印清单。
+function fitSample(){
+  promptBox('双面直孔试板',`<p>72 × 44 × 5 mm · 两面无倒角</p>
+    <p>两个 5.32 × 15.32 mm 长圆孔，中心距 40 mm。单孔理线夹用 5.1 mm 夹口，其余板挂件用 5.2 mm。试板不带挂轨。</p>
+    <p>平放免支撑。3MF 使用 H2D、0.4 mm 喷嘴、PETG 和 0.2 mm 层高。切片前请核对机型和床温。</p>
+    <div class="toolrow"><button type="button" id="fitStl">${icon('Download')}试板 STL</button>
+    <button type="button" id="fitProject">${icon('Download')}试板 3MF</button></div>`,null,'关闭')
+  $('fitStl').onclick=()=>download('board_straight.stl',fitStl)
+  $('fitProject').onclick=()=>download('board_straight.3mf',fitProject)
+}
 function offerBoard(o,replaceId){
   const direct=directDownload[o.type],c=catalog[o.type]
-  const single=direct?`<img src="${thumbs[o.type]}" alt="${o.type==='novosns'?'Novosns 铭牌换色效果':c.name}" style="width:210px;display:block;margin:auto"><p>${c.notes}</p><button type="button" id="${direct.button}">${icon('Download')}只下载${direct.label} STL</button>`:''
+  const badge=o.type==='novosns'
+  const single=direct?`<img src="${thumbs[o.type]}" alt="${c.name}" style="width:210px;display:block;margin:auto"><p>${c.notes}</p>
+    ${badge?'<div class="toolrow" id="badgeFiles"></div>':`<button type="button" id="${direct.button}">${icon('Download')}只下载${direct.label} STL</button>`}`:''
   promptBox(direct?c.name:'搭配洞洞板',single+`<p>工位上还没有洞洞板。可一起添加原板和${c.name}，之后能继续拖动。</p>`,()=>{
     const base={...state,items:state.items.filter(p=>p.id!==replaceId)}
     const b=autoPlace(base,item('board'))
@@ -126,7 +146,8 @@ function offerBoard(o,replaceId){
     if(!p)throw Error('这块板前有物品遮挡')
     commit(placedState(tmp,p),p.id);look('wall');$('library').classList.remove('open')
   },'一起添加')
-  if(direct)$(direct.button).onclick=()=>savePart(o,false)
+  if(badge)badgeDownloads(o,$('badgeFiles'),'badge3mf',direct.button)
+  else if(direct)$(direct.button).onclick=()=>savePart(o,false)
 }
 function mountTissue(o){
   const base={...state,items:state.items.filter(p=>p.id!==o.id)}
@@ -225,18 +246,22 @@ function info(){
   if(!o)return
   const c=spec(o),k=c.kind,desk=isDesk(o),screen=o.type.startsWith('screen')
   const saveId=o.type==='paper'?'savePaper':directDownload[o.type]?.save
+  const badge=o.type==='novosns'
+  const colorLabel=badge?'牌面颜色':k==='prop'?'摆件颜色':o.tint?'指定颜色 · 3MF':state.usePreviewColors?'预览色 · 3MF':'默认颜色 · STL'
   const location=c.pegY?'距板左 '+(120+o.hx)+' mm · 距顶 '+supports(state,o).map(p=>-p.hy).join(' / ')+' mm':
     k==='peg'?(o.peer?'跨板 · '+c.pegs.length+' 钩 · ':'单板 · ')+o.hx+' / '+(-o.hy)+' mm':k==='rail'?(o.wall==='side'?'侧桌':'主桌')+'滑槽 · 距转角 '+o.u+' mm':'桌面 · '+o.x+' / '+o.z+' mm'
   panel.innerHTML=`<div class="row"><h3>${c.name}</h3><button class="icon" title="取消选择" id="deselect">${icon('X')}</button></div>
-  <div class="size">${dim(o).map(v=>+v.toFixed(1)).join(' × ')} mm</div>
-  <p>${location}<br>${c.desc}</p>
+  <div class="size">${dim(o).map(v=>+v.toFixed(2)).join(' × ')} mm</div>
+  <p>${location}<br>${c.desc}${k==='peg'&&o.type!=='cliph'&&o.type!=='clipv'?' 硬扣夹口 '+c.throat.toFixed(1)+' mm。':''}</p>
+  ${o.type==='board'?'<button id="fitSample">'+icon('Download')+'双面直孔试板</button>':''}
   ${o.type==='paper'?`<button id="editPack">${icon('SlidersHorizontal')}按纸包尺寸定制</button>`:''}
-  <div class="row"><small>${k==='prop'?'摆件颜色':o.tint?'指定颜色 · 3MF':state.usePreviewColors?'预览色 · 3MF':'默认颜色 · STL'}</small><button id="resetColor" class="textbtn">恢复默认</button></div>
+  <div class="row"><small>${colorLabel}</small><button id="resetColor" class="textbtn">恢复默认</button></div>
   <div class="swatches">${palette.map(p=>`<button style="--c:${p}" class="${o.tint&&o.color===p?'active':''}" data-color="${p}" title="${p}"></button>`).join('')}<label class="${o.tint&&!palette.includes(o.color)?'active':''}" title="自定义颜色" style="${o.tint&&!palette.includes(o.color)?'background:'+o.color:''}">${icon('Palette')}<input type="color" id="custom" aria-label="自定义颜色" value="${o.color}"></label></div>
   <div class="toolrow">
   <button id="focus">${icon('Focus')}聚焦</button><button id="copy">${icon('Copy')}复制</button>
   <button id="del">${icon('Trash2')}删除</button>
-  ${saveId?`<button id="${saveId}" data-save-part>${icon('Download')}下载 ${o.tint||state.usePreviewColors?'3MF':'STL'}</button>`:''}
+  ${badge?'<div class="toolrow" id="badgeChoices" style="flex-basis:100%"></div>':''}
+  ${saveId&&!badge?`<button id="${saveId}" data-save-part>${icon('Download')}下载 ${o.tint||state.usePreviewColors?'3MF':'STL'}</button>`:''}
   ${o.pack?'<button id="originalPaper">恢复原版</button>':''}
   ${o.type==='tissue'?'<button id="hang">'+icon('Layers')+'改为壁挂抽纸盒</button>':''}
   ${k==='peg'&&canSpan(o)?'<button id="cross">'+icon(o.peer?'Unlink':'Link2')+(o.peer?'移回单板':'跨板安装')+'</button>':''}
@@ -245,6 +270,7 @@ function info(){
   ${screen?'<button id="portrait">'+icon('FlipHorizontal2')+(o.portrait?'切换横屏':'切换竖屏')+'</button>':''}
   ${k==='rail'?'<button id="swap">'+icon('ArrowRightLeft')+'移至'+(o.wall==='side'?'主桌':'侧桌')+'滑槽</button>':''}
   </div>`
+  if(o.type==='board')$('fitSample').onclick=fitSample
   $('deselect').onclick=()=>select(null)
   $('resetColor').onclick=()=>update(o,{color:c.color,tint:false})
   panel.querySelectorAll('[data-color]').forEach(el=>el.onclick=()=>update(o,{color:el.dataset.color,tint:true}))
@@ -253,6 +279,7 @@ function info(){
   $('del').onclick=()=>remove(o)
   const single=panel.querySelector('[data-save-part]')
   if(single)single.onclick=()=>savePart(o,state.usePreviewColors)
+  if(badge)badgeDownloads(o,$('badgeChoices'),saveId,'saveBadgeStl')
   if($('editPack')){
     $('editPack').onclick=()=>configurePaper(o)
     if($('originalPaper'))$('originalPaper').onclick=()=>{
@@ -422,7 +449,11 @@ $('file').onchange=async e=>{
 $('export').onclick=()=>{
   const rows=groups(state),count=printable(state).length
   if(!count){toast('请先添加打印模型，办公摆件不计入清单');return}
-  const format=rows=>rows.map(({type,color,count,pack})=>`<div class="row"><span><i class="dot" style="--c:${color==='默认'?catalog[type].color:color}"></i>${catalog[type].name}${pack?' '+pack.join('×'):''}</span><small>${color==='默认'?'STL':color+' · 3MF'}　 × ${count}</small></div>`).join('')
+  const format=rows=>rows.map(({type,color,accent,count,pack})=>{
+    const swatch=accent?`linear-gradient(120deg,${color} 50%,${accent} 50%)`:color==='默认'?catalog[type].color:color
+    const label=color==='默认'?'STL':color+(accent?' · 双色 3MF':' · 3MF')
+    return `<div class="row"><span><i class="dot" style="--c:${swatch}"></i>${catalog[type].name}${pack?' '+pack.join('×'):''}</span><small>${label}　 × ${count}</small></div>`
+  }).join('')
   promptBox('打印清单 · '+count+' 件',`<p>相同型号、尺寸和颜色合并为一个文件，按数量打印。办公摆件已排除。</p><label class="option"><input id="previewColors" type="checkbox" ${state.usePreviewColors?'checked':''}>保留全部预览色，统一导出为 3MF</label><details id="diagram"><summary>查看安装定位图</summary><div>${assembly(state)}</div><button type="button" id="saveMap">${icon('Download')}单独保存 SVG</button></details><div id="printRows">${format(rows)}</div><p>ZIP 内含模型、安装定位图、CSV 清单、打印说明和配置。3MF 保存材料显示色，请在切片时核对耗材。${rows.some(a=>a.type==='board')?'洞洞板需要至少 240 × 240 mm 的有效打印面积。':''}</p>`,()=>{
     if($('previewColors').checked!==!!state.usePreviewColors){
       const next=clone(state)
@@ -449,6 +480,7 @@ document.addEventListener('keydown',e=>{
 list();render();look('all')
 const entry=location.hash.slice(1)||document.body.dataset.preview
 if(entry==='paper')configurePaper()
+if(entry==='fit')fitSample()
 if(entry==='clips'){
   // 独立分享入口只筛选模型，不自动放置或下载。
   $('query').value='理线夹'

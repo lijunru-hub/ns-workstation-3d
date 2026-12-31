@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import re
+import xml.etree.ElementTree as ET
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
@@ -24,6 +25,9 @@ HEADER = "型号,名称,数量,颜色,文件,尺寸(mm),打印提示".split(",")
 PARTS = set("board join cable loop shelf bin hook tray rack stand paper phone glasses duct comb reel dock bits mail bridge novosns shorthook cliph clipv".split())
 PROPS = set("screen27 screen24 laptop plant files keys mouse cup tissue power".split())
 PACK_LIMITS = ((85, 222), (55, 190), (25, 125))
+# Novosns 的牌面从贴床处到凹字底部，单位 mm。两个部件合起来应与原 STL 完全同形。
+BADGE_DEPTH = 0.8
+BADGE_FACE, BADGE_BACK = "#268e94", "#fff2d8"
 
 
 def check(condition, message):
@@ -31,7 +35,86 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def read_3mf(raw, color):
+def badge_colors(face):
+    return [face, BADGE_FACE if face == BADGE_BACK else BADGE_BACK]
+
+
+def colored_mesh(model, part, colors, slot):
+    check(part.IsValid() and part.IsManifoldAndOriented(), "3MF 网格非闭合流形或法线异常")
+
+    group_id, prop_id, assigned = part.GetObjectLevelProperty()
+    check(assigned, "对象没有材料引用")
+    group = model.GetBaseMaterialGroupByID(group_id)
+    check(model.GetBaseMaterialGroups().Count() == 1 and group.GetCount() == len(colors),
+          "3MF 基本材料组或材料数量错误")
+    check(prop_id == group.GetAllPropertyIDs()[slot], "部件未引用对应色槽")
+    color = colors[slot]
+    c = group.GetDisplayColor(prop_id)
+    actual = f"#{c.Red:02x}{c.Green:02x}{c.Blue:02x}"
+    check(actual == color and c.Alpha == 255, f"材料 displaycolor {actual} 与 {color} 不符或不透明度错误")
+    props = part.GetAllTriangleProperties()
+    check(len(props) == part.GetTriangleCount() and all(
+        p.ResourceID == group_id and p.PropertyIDs[:] == [prop_id] * 3 for p in props
+    ), "某些三角形引用了不同的颜色")
+
+    vertices = np.array([p.Coordinates[:] for p in part.GetVertices()])
+    faces = [p.Indices[:] for p in part.GetTriangleIndices()]
+    return trimesh.Trimesh(vertices, faces, process=False)
+
+
+def read_badge(model, build, raw, colors):
+    check(model.GetObjects().Count() == 3 and model.GetMeshObjects().Count() == 2,
+          "铭牌应有一个父组件和两个网格")
+    parent = model.GetComponentsObjectByID(build.GetObjectResourceID())
+    check(parent.GetComponentCount() == 2, "铭牌应由牌面和字底两个部件组成")
+    if build.HasObjectTransform():
+        matrix = np.array(build.GetObjectTransform().Fields)
+        check(np.array_equal(matrix[:3], np.eye(3)) and matrix[3, 2] == 0 and np.isfinite(matrix).all(),
+              "仅允许在打印平台内平移铭牌")
+
+    with ZipFile(io.BytesIO(raw)) as archive:
+        xml = ET.fromstring(archive.read("3D/3dmodel.model"))
+        app = xml.findtext("{*}metadata[@name='Application']", "")
+        project = json.loads(archive.read("Metadata/project_settings.config"))
+        settings = ET.fromstring(archive.read("Metadata/model_settings.config"))
+    check(app == "BambuStudio-" + project["version"], "缺少拓竹项目识别信息或版本不一致")
+    check([c.lower() for c in project["filament_colour"]] == colors, "铭牌耗材色与 3MF 材料不符")
+    objects = settings.findall("object")
+    check(len(objects) == 1 and objects[0].get("id") == str(parent.GetModelResourceID()),
+          "切片设置未对应到铭牌父组件")
+    parts = objects[0].findall("part")
+    check(len(parts) == 2, "切片设置缺少铭牌部件")
+    meshes = []
+    for slot, config in enumerate(parts):
+        component = parent.GetComponent(slot)
+        check(not component.HasTransform() or np.array_equal(component.GetTransform().Fields, np.eye(4, 3)),
+              "铭牌部件相对位置发生变化")
+        part = model.GetMeshObjectByID(component.GetObjectResourceID())
+        extruders = config.findall("metadata[@key='extruder']")
+        check(config.get("id") == str(part.GetModelResourceID()) and len(extruders) == 1
+              and extruders[0].get("value") == str(slot + 1), "铭牌部件与耗材槽未正确对应")
+        mesh = colored_mesh(model, part, colors, slot)
+        check(mesh.is_volume and min(mesh.area_faces) > 1e-11, "铭牌部件不是闭合正体积网格")
+        meshes.append(mesh)
+
+    front, back = meshes
+    check(abs(front.bounds[1, 2] - BADGE_DEPTH) < 1e-5 and abs(back.bounds[0, 2] - BADGE_DEPTH) < 1e-5,
+          "铭牌两种耗材的交界必须在凹字底面")
+    # 同一界面的封口面成对出现，后件此高度还有外露的凹字底面，必须保留。
+    whole = trimesh.util.concatenate(meshes)
+    whole.merge_vertices()
+    _, indices, counts = np.unique(np.sort(whole.faces, axis=1), axis=0, return_inverse=True, return_counts=True)
+    paired = counts[indices.ravel()] == 2
+    n = len(front.faces)
+    caps = np.all(np.abs(front.triangles[:, :, 2] - BADGE_DEPTH) < 1e-5, axis=1)
+    check(caps.any() and np.array_equal(paired[:n], caps) and paired[n:].sum() == caps.sum()
+          and np.all(front.face_normals[caps, 2] > 0.9999)
+          and np.all(back.face_normals[paired[n:], 2] < -0.9999), "铭牌界面封口不匹配")
+    whole.update_faces(~paired)
+    return whole
+
+
+def read_3mf(raw, color, badge=False):
     import lib3mf
 
     wrapper = lib3mf.get_wrapper()
@@ -43,30 +126,17 @@ def read_3mf(raw, color):
         raise ValueError(reader.GetWarning(0))
     check(model.GetUnit() == lib3mf.ModelUnit.MilliMeter, "3MF 应以毫米计")
     builds = model.GetBuildItems()
-    check(builds.Count() == model.GetObjects().Count() == 1 and builds.MoveNext(),
-          "每份 3MF 应有一个对象和一件实例，打印数量由清单指定")
+    check(builds.Count() == 1 and builds.MoveNext(), "每份 3MF 应有一件实例，打印数量由清单指定")
     build = builds.GetCurrent()
+    if badge:
+        return read_badge(model, build, raw, badge_colors(color))
+    check(model.GetObjects().Count() == 1, "单色 3MF 应有一个对象")
     part = model.GetMeshObjectByID(build.GetObjectResourceID())
-    check(part.IsValid() and part.IsManifoldAndOriented(), "3MF 网格非闭合流形或法线异常")
-
-    group_id, prop_id, assigned = part.GetObjectLevelProperty()
-    check(assigned, "对象没有材料引用")
-    group = model.GetBaseMaterialGroupByID(group_id)
-    check(group.GetCount() == model.GetBaseMaterialGroups().Count() == 1, "应仅有一种基本材料")
-    c = group.GetDisplayColor(prop_id)
-    actual = f"#{c.Red:02x}{c.Green:02x}{c.Blue:02x}"
-    check(actual == color and c.Alpha == 255, f"材料 displaycolor {actual} 与 {color} 不符或不透明度错误")
-    props = part.GetAllTriangleProperties()
-    check(len(props) == part.GetTriangleCount() and all(
-        p.ResourceID == group_id and p.PropertyIDs[:] == [prop_id] * 3 for p in props
-    ), "某些三角形引用了不同的颜色")
-
-    vertices = np.array([p.Coordinates[:] for p in part.GetVertices()])
-    faces = [p.Indices[:] for p in part.GetTriangleIndices()]
+    mesh = colored_mesh(model, part, [color], 0)
     if build.HasObjectTransform():
         matrix = np.array(build.GetObjectTransform().Fields)
-        vertices = vertices @ matrix[:3] + matrix[3]
-    return trimesh.Trimesh(vertices, faces, process=False)
+        mesh.vertices = mesh.vertices @ matrix[:3] + matrix[3]
+    return mesh
 
 
 def print_size(ref, pack):
@@ -74,17 +144,24 @@ def print_size(ref, pack):
         return ref["size"]
     # 纸包平放时的长、宽、高，转换到盒底贴床时的宽、深（含挂扣）、立高。
     length, width, height = pack
-    return [length + 12, height + 20.5, width + 9]
+    return [length + 12, height + 20.2, width + 9]
 
 
 def geometry(name, raw, ref, color=None, pack=None):
     if color:
-        mesh = read_3mf(raw, color)
+        key = Path(name).stem.rsplit("_", 1)[0]
+        mesh = read_3mf(raw, color, badge=key == "novosns")
         if pack is None:
             # 固定款逐面与磁盘原型对比。定制款由浏览器建模，同尺寸各颜色在下方互校。
-            original = MODELS / (Path(name).stem.rsplit("_", 1)[0] + ".stl")
+            original = MODELS / (key + ".stl")
             baseline = trimesh.load_mesh(original, process=False)
-            check(np.array_equal(mesh.triangles, baseline.triangles), f"{name} 着色前后几何发生变化")
+            if key == "novosns":
+                # 按部件导出会改变面序，分别检查闭合朝向和无序的三角面集合。
+                def surfaces(m):
+                    return Counter(tuple(sorted(map(tuple, tri))) for tri in m.triangles)
+                check(surfaces(mesh) == surfaces(baseline), "铭牌分色改变了原 STL 外表面")
+            else:
+                check(np.array_equal(mesh.triangles, baseline.triangles), f"{name} 着色前后几何发生变化")
     else:
         if pack is None:
             check(hashlib.sha256(raw).hexdigest() == ref["sha256"], f"{name} 与原始 STL 内容不一致")
@@ -159,7 +236,6 @@ def verify_package(path, manifest):
         rows = csv.DictReader(io.StringIO(csv_text, newline=""))
         check(rows.fieldnames == HEADER, f"清单表头不匹配 {rows.fieldnames}")
         expected = {"layout.json", "manifest.csv", "README.txt", "assembly.svg"}
-        import xml.etree.ElementTree as ET
         sheet = ET.fromstring(package.read("assembly.svg"))
         check(sheet.tag.endswith("svg"), "安装图无效")
         # 从配置独立推导完整文件名，再核对每行清单，避免同色的固定款和定制款混计。
@@ -173,7 +249,8 @@ def verify_package(path, manifest):
             check(part not in seen, f"清单重复 {name}")
             seen[part] = int(row["数量"])
             ref = manifest[key]
-            check(row["型号"] == key and row["颜色"].lower() == (color or "默认")
+            label = " + ".join(badge_colors(color)) if key == "novosns" and color else color or "默认"
+            check(row["型号"] == key and row["颜色"].lower() == label
                   and row["名称"] == ref["name"] and row["打印提示"].strip(),
                   f"{name} 型号、颜色、名称或提示不正确")
             size = [float(x) for x in row["尺寸(mm)"].split("×")]
@@ -202,7 +279,9 @@ def main():
         check({p.stem for p in MODELS.glob("*.stl")} == PARTS, "本机 STL 文件与清单不匹配")
         for key, ref in manifest.items():
             geometry(key, (MODELS / f"{key}.stl").read_bytes(), ref)
-        print(f"本机 {len(manifest)} 个 STL 全部通过。")
+        badge = MODELS / "color" / "novosns_268e94.3mf"
+        geometry(badge.name, badge.read_bytes(), manifest["novosns"], BADGE_FACE)
+        print(f"本机 {len(manifest)} 个 STL 和双色铭牌 3MF 全部通过。")
 
 
 if __name__ == "__main__":

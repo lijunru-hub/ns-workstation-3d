@@ -63,17 +63,7 @@ NOTES = {
 
 
 def _mounted(body, name):
-    """背扣轮廓直接复用原挂件，按实测接触面选取根部相交棱倒 R1.05。"""
-    for x in PEGS[name]:
-        body = body.union(peg._peg(x))
-
-    def at_root(edge):
-        b = edge.BoundingBox()
-        return (abs(b.ymin + GAP) < 1e-5 and abs(b.ymax + GAP) < 1e-5
-                and b.zmin >= peg.NECK_TOP - peg.NECK_H - 1e-5
-                and b.zmax <= peg.NECK_TOP + 1e-5)
-
-    return body.edges().filter(at_root).fillet(peg.ROOT_R)
+    return peg._mount(body, name, PEGS[name])
 
 
 def _wire_channel(x, diameter):

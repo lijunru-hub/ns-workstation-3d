@@ -14,7 +14,9 @@ function boards(wall='main'){
 const small=[85,55,25],large=[222,190,125]
 const legacy=item('paper')
 assert.equal(spec(legacy),catalog.paper)
-assert.deepEqual(dim(legacy),[198,122,92.5])
+// 两侧各 0.1 mm，浮点相减后按清单的 4 位小数精度比较。
+const dimensions=o=>dim(o).map(n=>+n.toFixed(4))
+assert.deepEqual(dimensions(legacy),[198,122,92.2])
 assert.equal(slots(legacy),slots('paper'))
 assert.equal(slots('hook',240).length,0)
 
@@ -23,7 +25,8 @@ for(let l=85;l<=222;l++)for(const [w,h] of [[55,25],[112,74],[190,125]]){
   const o=item('paper',{pack:[l,w,h]})
   const pins=l<100?[-20,20]:l<136?[-40,40]:l<212?[-60,-20,20,60]:[-100,-60,-20,20,60,100]
   assert.deepEqual(spec(o).pegs,pins)
-  assert.deepEqual(dim(o),[l+12,w+9,h+20.5])
+  assert.deepEqual(dimensions(o),[l+12,w+9,h+20.2])
+  assert.deepEqual(spec(o).size,[l+12,h+20.2,w+9])
   assert.equal(spec(o).name,catalog.paper.name)
   for(const shift of [-240,0,240]){
     const options=slots(o,shift)
@@ -81,8 +84,8 @@ for(const wall of ['main','side']){
   const one=autoPlace({...empty,singleOnly:true},custom,a.id)
   assert(one&&!one.peer&&one.parent===a.id)
   const [x,y,z]=pose(empty,one)
-  const expected=wall==='main'?[x-117,y-189,z+.2,x+117,y+10,z+137.25]:
-    [x+.2,y-189,z-117,x+137.25,y+10,z+117]
+  const expected=wall==='main'?[x-117,y-189,z+.1,x+117,y+10,z+137.1]:
+    [x+.1,y-189,z-117,x+137.1,y+10,z+117]
   assert.deepEqual(box(empty,one),expected)
 }
 

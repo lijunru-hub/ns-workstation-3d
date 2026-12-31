@@ -1,92 +1,92 @@
 [
   {
     "model": "paper_100x80x55.stl",
-    "layers": 663,
+    "layers": 659,
     "warnings": []
   },
   {
     "model": "paper_100x80x55_e58a59.3mf",
-    "layers": 663,
+    "layers": 659,
     "warnings": []
   },
   {
     "model": "paper_135x80x55.stl",
-    "layers": 663,
+    "layers": 659,
     "warnings": []
   },
   {
     "model": "paper_135x80x55_e58a59.3mf",
-    "layers": 663,
+    "layers": 659,
     "warnings": []
   },
   {
     "model": "paper_136x55x50.stl",
-    "layers": 455,
+    "layers": 451,
     "warnings": []
   },
   {
     "model": "paper_136x55x50_e58a59.3mf",
-    "layers": 455,
+    "layers": 451,
     "warnings": []
   },
   {
     "model": "paper_150x90x65.stl",
-    "layers": 660,
+    "layers": 644,
     "warnings": []
   },
   {
     "model": "paper_150x90x65_e58a59.3mf",
-    "layers": 660,
+    "layers": 644,
     "warnings": []
   },
   {
     "model": "paper_211x120x75.stl",
-    "layers": 849,
+    "layers": 845,
     "warnings": []
   },
   {
     "model": "paper_211x120x75_e58a59.3mf",
-    "layers": 849,
+    "layers": 845,
     "warnings": []
   },
   {
     "model": "paper_212x90x65.stl",
-    "layers": 661,
+    "layers": 645,
     "warnings": []
   },
   {
     "model": "paper_212x90x65_e58a59.3mf",
-    "layers": 661,
+    "layers": 645,
     "warnings": []
   },
   {
     "model": "paper_222x190x125.stl",
-    "layers": 1566,
+    "layers": 1574,
     "warnings": []
   },
   {
     "model": "paper_222x190x125_e58a59.3mf",
-    "layers": 1566,
+    "layers": 1574,
     "warnings": []
   },
   {
     "model": "paper_85x55x25.stl",
-    "layers": 467,
+    "layers": 451,
     "warnings": []
   },
   {
     "model": "paper_85x55x25_e58a59.3mf",
-    "layers": 467,
+    "layers": 451,
     "warnings": []
   },
   {
     "model": "paper_99x100x60.stl",
-    "layers": 829,
+    "layers": 825,
     "warnings": []
   },
   {
     "model": "paper_99x100x60_e58a59.3mf",
-    "layers": 829,
+    "layers": 825,
     "warnings": []
   }
 ]

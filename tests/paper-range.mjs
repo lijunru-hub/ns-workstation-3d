@@ -13,8 +13,9 @@ if(isMainThread){
   })))
   console.log('完成 18,768 组正面尺寸和 13,938 组底面尺寸的几何扫描。')
 }else{
-  const n=8192
-  const half=new Int32Array(n*32),mask=half.length-1
+  // 六个带浅槽的背扣合计约 1.9 万顶点。以 15 位编码一个顶点，留最高位表示方向。
+  const n=1<<15
+  const half=new Int32Array(1<<18),mask=half.length-1
   function verify(pack){
     const {positions:v,indices:f}=paperMesh(pack)
     assert(v.length<n*3)

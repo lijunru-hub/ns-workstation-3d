@@ -8,7 +8,7 @@ for (const key of Object.keys(raw)) {
   const stl = readFileSync('models/'+key+'.stl')
   archive[key] = Buffer.from(zlibSync(stl,{level:9})).toString('base64')
 }
-const out = await build({entryPoints:['src/main.js'],bundle:true,write:false,minify:true,target:'es2021',format:'iife',legalComments:'inline',define:{__STLS__:JSON.stringify(archive)}})
+const out = await build({entryPoints:['src/main.js'],bundle:true,loader:{'.stl':'binary','.3mf':'binary'},write:false,minify:true,target:'es2021',format:'iife',legalComments:'inline',define:{__STLS__:JSON.stringify(archive)}})
 const html = read('src/shell.html').replace('/*stylesheet*/',()=>read('src/style.css')+'\n'+read('src/paper.css')).replace('/*bundle*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 const licenses=['three','fflate','lucide'].map(k=>k+'\n'+read('node_modules/'+k+'/LICENSE')).join('\n').replaceAll('--','—')
 const standalone=html+'\n<!--\n'+licenses+'\n-->'

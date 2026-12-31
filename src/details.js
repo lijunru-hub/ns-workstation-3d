@@ -12,7 +12,7 @@ function wire(g,color,points,r=2,n=52){
 function paper(g,pack){
   const [l,w,h]=pack||[180,112,74]
   const y=pack?casing.top-w/2-casing.extra+casing.floor:-52.8
-  const z=pack?casing.gap+casing.edge+h/2:42.25
+  const z=casing.gap+(pack?casing.edge+h/2:42)
   const front=z+h/2,center=pack?y:-50
   block(g,'#f8ecd4',0,y,z,l,w,h,6)
   block(g,'#d0bc9c',0,center,front+.03,l*.61,12,1,1)

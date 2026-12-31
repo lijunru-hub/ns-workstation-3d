@@ -1,22 +1,22 @@
 [
   {
     "model": "bin.stl",
-    "layers": 611,
+    "layers": 607,
     "warnings": []
   },
   {
     "model": "bin_69ac93.3mf",
-    "layers": 611,
+    "layers": 607,
     "warnings": []
   },
   {
     "model": "bits.stl",
-    "layers": 168,
+    "layers": 176,
     "warnings": []
   },
   {
     "model": "bits_73a797.3mf",
-    "layers": 168,
+    "layers": 176,
     "warnings": []
   },
   {
@@ -31,12 +31,12 @@
   },
   {
     "model": "bridge.stl",
-    "layers": 336,
+    "layers": 344,
     "warnings": []
   },
   {
     "model": "bridge_688b90.3mf",
-    "layers": 336,
+    "layers": 344,
     "warnings": []
   },
   {
@@ -71,12 +71,12 @@
   },
   {
     "model": "comb.stl",
-    "layers": 180,
+    "layers": 188,
     "warnings": []
   },
   {
     "model": "comb_df865c.3mf",
-    "layers": 180,
+    "layers": 188,
     "warnings": []
   },
   {
@@ -101,12 +101,12 @@
   },
   {
     "model": "glasses.stl",
-    "layers": 284,
+    "layers": 292,
     "warnings": []
   },
   {
     "model": "glasses_d4a268.3mf",
-    "layers": 284,
+    "layers": 292,
     "warnings": []
   },
   {
@@ -141,42 +141,37 @@
   },
   {
     "model": "mail.stl",
-    "layers": 914,
+    "layers": 910,
     "warnings": []
   },
   {
     "model": "mail_c38170.3mf",
-    "layers": 914,
+    "layers": 910,
     "warnings": []
   },
   {
     "model": "novosns.stl",
-    "layers": 73,
-    "warnings": []
-  },
-  {
-    "model": "novosns_268e94.3mf",
-    "layers": 73,
+    "layers": 66,
     "warnings": []
   },
   {
     "model": "paper.stl",
-    "layers": 808,
+    "layers": 804,
     "warnings": []
   },
   {
     "model": "paper_e58a59.3mf",
-    "layers": 808,
+    "layers": 804,
     "warnings": []
   },
   {
     "model": "phone.stl",
-    "layers": 654,
+    "layers": 650,
     "warnings": []
   },
   {
     "model": "phone_7197ca.3mf",
-    "layers": 654,
+    "layers": 650,
     "warnings": []
   },
   {
@@ -191,22 +186,22 @@
   },
   {
     "model": "reel.stl",
-    "layers": 298,
+    "layers": 292,
     "warnings": []
   },
   {
     "model": "reel_5c9e98.3mf",
-    "layers": 298,
+    "layers": 292,
     "warnings": []
   },
   {
     "model": "shelf.stl",
-    "layers": 218,
+    "layers": 226,
     "warnings": []
   },
   {
     "model": "shelf_df9177.3mf",
-    "layers": 218,
+    "layers": 226,
     "warnings": []
   },
   {

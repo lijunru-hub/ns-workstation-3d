@@ -105,11 +105,8 @@ def compare(panel, key, obj, rim):
         hits.append((panel ^ part).volume() if gap <= EPS else 0)
     print(f"  {key:10} {len(path)} 点最小间隙 {min(gaps):.3f} mm，最大交叠 {max(hits):.4f} mm³，"
           f"就位间隙 {gaps[-1]:.3f} mm，交叠 {hits[-1]:.4f} mm³")
-    # 直壁参考孔下，原单钩余量偏小，收纳盒两扣的根部会干涉。
-    if not rim and key == "bin":
-        assert hits[-1] > EPS, key
-    else:
-        assert max(hits) < EPS and 0 < min(gaps) < 0.2, key
+    # 5.2 版收纳盒为根部挖浅窝。较窄的 5 × 15 参考孔也只允许正间隙。
+    assert max(hits) < EPS and 0 < min(gaps) < 0.2, key
 
 
 def main():

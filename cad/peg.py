@@ -11,7 +11,8 @@ import trimesh
 
 # 旧板最窄孔 5.3197 × 15.3197，深 5。颈宽 4.8，横向单边余量约 0.26。
 BOARD_T = 5.0
-GAP = 0.25             # 板面、板背各留 0.25
+THROAT = 5.2           # 实测选定的纯硬扣净距，止挡面至背舌内侧
+GAP = (THROAT - BOARD_T) / 2   # 居中前后各 0.10，横向余量独立计算
 PEG_W = 4.8
 NECK_TOP = -2.0
 NECK_H = 3.2
@@ -19,6 +20,10 @@ TOE_H = 12.4           # 背扣下端至孔中心的距离
 TOE_T = 3.0
 RAISE = 7.2            # 安装前抬高量，穿入时整只背扣在 ±5.2 内
 ROOT_R = 1.05
+# 宽背板在扣根处让位，最薄的 2.8 壁仍余 2.2。止挡面保持原位。
+RELIEF = 0.60
+POCKET_W, POCKET_H, POCKET_R = 9.5, 7.9, 1.7  # 浅窝口尺寸，45° 坡，坡底 R1.05
+EDGE_R = 0.25          # 背舌内侧两条凸棱去锐，避开长圆孔下端
 PITCH = 40.0
 
 # 外宽、外深（不含背扣）、总高、前沿相对后沿的落差、平面角半径
@@ -51,8 +56,10 @@ NOTES = {
 }
 
 
-def _peg(x):
-    """背扣用连续圆弧包住 90° 折弯，根部向主体嵌入 1 mm。"""
+def _peg(x, ease=True):
+    """连续圆弧包住 90° 折弯。向止挡面内延伸 1 mm，越过浅窝底 0.4 mm。"""
+    assert THROAT > BOARD_T and ROOT_R >= 1 and NECK_H - 2*EDGE_R >= 1.6
+    assert not ease or (0 < RELIEF <= 0.9 and WALL - RELIEF >= 1.6)
     inner = BOARD_T + GAP
     outer = inner + TOE_T
     top = NECK_TOP
@@ -60,7 +67,7 @@ def _peg(x):
     r = ROOT_R
     a = 1.8
     k = sqrt(0.5)
-    return (cq.Workplane("YZ", origin=(x - PEG_W/2, 0, 0))
+    peg = (cq.Workplane("YZ", origin=(x - PEG_W/2, 0, 0))
             .moveTo(-GAP - 1, top)
             .lineTo(outer - a, top)
             .threePointArc((outer - a + a*k, top - a + a*k), (outer, top - a))
@@ -72,17 +79,33 @@ def _peg(x):
             .threePointArc((inner - r + r*k, low - r + r*k), (inner - r, low))
             .lineTo(-GAP - 1, low)
             .close().extrude(PEG_W))
+    if ease:
+        peg = peg.edges("|Y").filter(lambda e: abs(e.Center().z-low) < 1e-5).fillet(EDGE_R)
+    return peg
+
+
+def _relief(x):
+    """用扩口刀具从背板内向外切，超出原面 0.2。窝底留平面接承力圆角。"""
+    plane = cq.Plane((x, -GAP-RELIEF, NECK_TOP-NECK_H/2),
+                     xDir=(1, 0, 0), normal=(0, 1, 0))
+    return (cq.Workplane(plane).rect(POCKET_W-2*POCKET_R, POCKET_H-2*POCKET_R)
+            .offset2D(POCKET_R-RELIEF).extrude(RELIEF+0.2, taper=-45)
+            .edges("<Y").fillet(ROOT_R))
 
 
 def _mount(body, name, offsets=None):
-    """在背扣与主体相交的凹边倒圆，按几何位置筛选，避免依赖拓扑编号。"""
+    """宽背板用浅窝容纳四周圆角。等宽 J 钩只有上下两条根边。"""
+    broad = name != "hook"
+    seat = -GAP - (RELIEF if broad else 0)
     for x in PEGS[name] if offsets is None else offsets:
-        body = body.union(_peg(x))
+        if broad:
+            body = body.cut(_relief(x))
+        body = body.union(_peg(x, broad))
     low = NECK_TOP - NECK_H
 
     def root(edge):
         bb = edge.BoundingBox()
-        return (abs(bb.ymin + GAP) < 1e-5 and abs(bb.ymax + GAP) < 1e-5
+        return (abs(bb.ymin - seat) < 1e-5 and abs(bb.ymax - seat) < 1e-5
                 and bb.zmin >= low - 1e-5 and bb.zmax <= NECK_TOP + 1e-5)
 
     return body.edges().filter(root).fillet(ROOT_R)
@@ -162,7 +185,7 @@ def _hook():
                            (right - 1, HOOK_TOP))
             .threePointArc((right - 1 + k, HOOK_TOP - 1 + k), (right, HOOK_TOP - 1))
             .close().extrude(PEG_W))
-    return _mount(body, "hook")
+    return _mount(body, "hook").faces(">X or <X").edges().chamfer(EDGE_R)
 
 
 def _mesh(part, angular_tol=ANGULAR_TOL):
@@ -206,7 +229,7 @@ def check_fit():
         pull = (board ^ part.translate((0, 0, GAP + 0.15))).volume()
         print(f"{name}  采样 {len(path)} 点  最大交叠 {overlap:.5f} mm³  "
               f"标称最小间隙 {gap:.3f} mm  直拔干涉 {pull:.3f} mm³")
-        assert overlap < 1e-5 and 0.2 <= gap <= 0.3 and pull > 0.01
+        assert overlap < 1e-5 and abs(gap - GAP) < 1e-5 and pull > 0.01
 
 
 if __name__ == "__main__":

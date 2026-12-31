@@ -1,12 +1,12 @@
 """双孔短挂钩，单位 mm。以原板上孔中心为原点，X 向右、Y 向上、Z 朝人。
 
 参照 MakerWorld 576482 的上钩下销布置，按 3000.stl 的喉口独立绘制。
-安装宽 4.8、高 43.2、含背扣深 38.5；侧放打印，Z 高 4.8，无通孔。
+安装宽 4.8、高 43.2、含背扣深 38.2；侧放打印，Z 高 4.8，无通孔。
 """
 import peg
 import rail
 
-# 适配原板 5.32 × 15.32 竖长孔，板厚 5，前后各让 0.25，颈部单侧让 0.26。
+# 适配原板 5.32 × 15.32 竖长孔，板厚 5，夹口 5.2，前后各让 0.10，颈部单侧让 0.26。
 WIDTH = peg.PEG_W                   # 4.8，整件等宽，首层与钩臂受力方向平行
 PITCH = peg.PITCH                   # 同列孔心距 40
 GAP, PLATE = peg.GAP, peg.BOARD_T
@@ -37,7 +37,7 @@ def profile():
     end = PITCH + low
     tip = SEAT - RISE
     assert min(WIDTH, NECK, SPINE, LIP, ARM, TOE_T) - 2 * EDGE >= 1.6
-    assert min(ROOT_R, SADDLE_R, BRACE_R) >= 1 and 0.2 <= GAP <= 0.3
+    assert min(ROOT_R, SADDLE_R, BRACE_R) >= 1 and GAP > 0
     # 单条封闭轮廓贯穿全宽，两销之间的直背脊在背扣受拉时抵住板面。
     points = [
         (GAP, SEAT), (GAP, low, ROOT_R), (inner, low, ROOT_R),

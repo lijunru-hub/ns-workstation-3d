@@ -42,16 +42,7 @@ NOTES = {
 
 
 def _attach(body, name):
-    """与 peg 同一副挂耳。入口抬高 7.2，下降后背扣挡住板背。"""
-    for x in PEGS[name]:
-        body = body.union(peg._peg(x))
-
-    def root(e):
-        b = e.BoundingBox()
-        return (abs(b.ymin + GAP) < 1e-5 and abs(b.ymax + GAP) < 1e-5
-                and b.zmin >= peg.NECK_TOP - peg.NECK_H - 1e-5
-                and b.zmax <= peg.NECK_TOP + 1e-5)
-    return body.edges().filter(root).fillet(peg.ROOT_R)
+    return peg._mount(body, name, PEGS[name])
 
 
 def _paper():
@@ -200,7 +191,7 @@ def check_fit():
             overlap = max((b ^ obj.translate(p)).volume() for p in path)
             gap = b.min_gap(obj, 1.0)
             hold = (b ^ obj.translate((0, 0, GAP + 0.15))).volume()
-            assert overlap < 1e-5 and 0.2 <= gap <= 0.3 and hold > 0.01
+            assert overlap < 1e-5 and abs(gap - GAP) < 1e-5 and hold > 0.01
             print(f"{key}  板偏置 {x:+}  最小间隙 {gap:.3f} mm  交叠 {overlap:.6f} mm³")
     for size in [(180, 112, 74), (180, 105, 70)]:
         center_y = PAPER_TOP - PAPER_H + PAPER_BASE + size[1]/2

@@ -16,7 +16,7 @@
 以新增双钩配件为例。全程使用同一个短英文型号 ID，显示名称单独维护。旧配置和导出文件名都依赖 ID。
 
 1. **定义实体。** 在 [cad/peg.py](cad/peg.py) 或同类模块顶部声明毫米尺寸。`build()` 返回以型号为键的安装态网格。同步提供 `ROT`、`NOTES` 和挂钩横向偏移 `PEGS`。挂点不在同一行时增加等长的 `PEG_Y`，向下为负，省略时各点同高。见 [双孔短挂钩](cad/shorthook.py)。在 [cad/build.py](cad/build.py) 注册 `TITLES`。新模块还需要加入默认模块列表。
-2. **核对接口。** 复用已有挂钩截面。把壁厚、夹口、圆角和打印朝向作为独立参数。承重外壳至少 1.6 mm，受力内角至少 R1，配合单边留 0.2–0.3 mm。先看等轴测、正视和首层仰视，再导出。`--modules peg` 可用于局部预览，正式 `--export` 要覆盖全部登记型号。
+2. **核对接口。** 复用已有挂钩截面。把壁厚、夹口、圆角和打印朝向作为独立参数。承重外壳至少 1.6 mm，受力内角至少 R1，配合单边留 0.2–0.3 mm。5 mm 洞洞板的硬扣按试装选定夹口 5.2 mm，居中前后各余 0.10 mm。仅横、竖单孔理线夹在 `cad/clips.py` 使用 5.1 mm，前后各余 0.05 mm。改动接口后重跑 `python cad/peg_patch.py`，再构建网页。先看等轴测、正视和首层仰视，再导出。`--modules peg` 可用于局部预览，正式 `--export` 要覆盖全部登记型号。
 3. **接入交互。** 在 [src/rules.js](src/rules.js) 的 `definitions` 选择 `peg`、`rail` 或 `desk`，配置默认色与说明。加入 [src/main.js](src/main.js) 的 `collections`。需要装入物时同步检查 [src/details.js](src/details.js) 与 [src/thumbs.js](src/thumbs.js)。仅预览的办公摆件放在 `props`，由 `furniture.js` 绘制，排除出打印清单。
 4. **补齐验证。** 更新 [tests/verify.py](tests/verify.py) 的 `PARTS` 或 `PROPS`、[全型号样例](tests/sample.mjs) 和 [切片参数](tests/slice.py)。多钩件另查 [跨板规则](tests/spans.mjs) 的数量断言与 [装配脚本](tests/spans.py) 的模块、`REQUIRED`、钩数和行号。固定件测试当前覆盖双钩、四钩，纸盒六钩另由 [fit_custom.py](tests/fit_custom.py) 验证。
 5. **重建发布物。** 同步检查 [tests/package.py](tests/package.py) 中的型号总数和增量配件包范围。换默认色时核对 `models/color/` 是否残留同型号旧色文件，打包和切片脚本会取首个匹配项。删除旧型号前先安排配置迁移。
@@ -40,7 +40,7 @@
 - **安装态**为 X 向右、Y 向上、Z 朝人。打印态以 Z 为高度，最低点为 0。按列向量记，`p_print = rot × p_mount + delta`。网页用 `rot` 的转置还原。清单的 `size` 是打印态尺寸，碰撞框使用安装态 `bounds`。
 - **板坐标**以板顶中点为原点，`hx` 向右，`hy` 向下为负。主桌沿轨位置为 `u + hx`，侧桌为 `u − hx`，`u` 从内转角起算。`slots()` 逐钩匹配交错孔阵，`supports()` 返回每支钩实际落在哪块板。禁止把两块板的半孔当作完整承重点。
 - **跨板**要求同轨、板中心相距 240 mm。`canSpan()` 先看挂点是否在不同列，随后逐孔检查。`shorthook` 以上孔为锚，`pegs=[0,0]` 和 `pegY=[0,-40]` 占用同列两个孔，不能跨缝。`parent` 和 `peer` 指向两块板，整个跨板件仅有一条实例记录。`joinedGroup()` 让跨板件关联的板一起移动。背柱连接片由 `joins()` 按接缝推导，配置中无需手写。只靠齐而没有跨板件的两块板可分开移动。
-- **安装验证**分两层。网页用包围盒做布局检查，实际装配用 `tests/interfaces.py`、`tests/spans.py` 和 `tests/fit_custom.py` 验证插入、下落与防脱。还需留出装卸空间并实物试装，数值结果不代表承重等级。
+- **安装验证**分两层。网页用包围盒做布局检查，实际装配用 `tests/peg_fit.py`、`tests/interfaces.py`、`tests/spans.py` 和 `tests/fit_custom.py` 验证插入、下落与防脱。还需留出装卸空间并实物试装，数值结果不代表承重等级。
 
 **核对例子**　两板沿主轨左右相邻，左板上放 `hx = 120、hy = −40` 的四钩纸盒。钩偏移为 −60、−20、20、60 mm。安装图从每块板左边起量，应分别标出左板 180、220 和右板 20、60 mm。清单应有两块板、一件连片和一个纸盒，共四件。
 
@@ -51,7 +51,9 @@
 - `paper` 缺少 `pack` 时仍用原版 STL。存在 `pack` 时，值为整包平放的长、宽、高，存储单位为整数 mm。挂起后依次对应水平、竖直、前后。即使传入原版适用的包体尺寸，也走定制网格流程。
 - 用 `spec(o)` 查询实际孔位和包围盒。新增变体后，要让尺寸参与吸附缓存、场景刷新、选中框和导出分组。只改模型显示比例会同时改变挂钩和公差。
 - `resizePaper()` 仅在原板或原板对上找最近合法位置。检查长 99/100、135/136、211/212 mm 三组切换点，确认挂钩间距、数量和孔行随之改变。无空位时保持原布局。
-- `printable()` 排除摆件并补齐连接片，`groups()` 按型号、尺寸和导出颜色合并。检查同色不同尺寸、同尺寸不同色、重复件数量和旧 JSON。默认色导出 STL，指定色或保留全部预览色时使用单色 3MF。
+- `printable()` 排除摆件并补齐连接片，`groups()` 按型号、尺寸和导出颜色合并。检查同色不同尺寸、同尺寸不同色、重复件数量和旧 JSON。打印包默认导出 STL，指定色或保留全部预览色时使用 3MF。
+- 铭牌 3MF 使用 [原位分色](src/badge.js) 和 [H2D 项目预设](src/badgeH2D.json)。预设取自 Bambu Studio 02.05.00.66 的 0.20mm Standard 和双份 PETG Basic，去掉机器 G-code，耗材色由导出器填写。字深改动时同步检查分界轮廓、封口和换色层。用 `tests/badge_slice.py` 验证真实刀路，用 `tests/deployment.mjs` 校验网页单件与静态 3MF 的解包结果。
+- 多色成品在 Bambu Studio 中保留一个父物体，按独立调色区域建立具名子零件，共用打印坐标，逐件写入项目耗材编号。每个成品副本单独占一个 `build` 条目，内部零件保持原位。见 `src/export.js` 中的双色铭牌项目。
 
 `npm test` 会运行五组 Node 测试并写入 `tests/out/param/`。定制几何变化时还需运行 `node tests/paper-range.mjs` 和 `python cad/custom_views.py`，检查 [九组预览](preview/paper-sizes.png)，再运行 `node tests/custom-models.mjs` 与 `python tests/fit_custom.py --require-color`。浏览器、Python、实际切片与部署检查均需单独执行。
 

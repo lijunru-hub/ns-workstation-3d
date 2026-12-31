@@ -7,6 +7,23 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 const files={'/':'index.html','/studio/':'焕新工位.html','/paper/':'抽纸盒定制.html'}
 const digest=x=>createHash('sha256').update(x).digest('hex')
+async function checkBadge(page,button,face,accent='#FFF2D8'){
+  const pending=page.waitForEvent('download')
+  await page.click(button)
+  const file=await pending
+  assert.equal(file.suggestedFilename(),'novosns_'+face.slice(1).toLowerCase()+'.3mf')
+  const zip=unzipSync(readFileSync(await file.path()))
+  const read=name=>new TextDecoder().decode(zip[name])
+  const xml=read('3D/3dmodel.model')
+  assert.match(xml,/<metadata name="Application">BambuStudio-/)
+  for(const color of [face,accent])assert(xml.includes(`displaycolor="${color}FF"`))
+  assert.equal(xml.match(/<component\s/g)?.length,2)
+  assert.deepEqual(JSON.parse(read('Metadata/project_settings.config')).filament_colour,[face,accent])
+  const parts=read('Metadata/model_settings.config').match(/<part\s[^>]*>.*?<\/part>/gs)
+  assert.equal(parts.length,2)
+  parts.forEach((part,i)=>assert(part.includes(`key="extruder" value="${i+1}"`)))
+  if(face==='#268E94')assert.deepEqual(zip,unzipSync(readFileSync('models/color/novosns_268e94.3mf')))
+}
 let base=process.argv[2]?.replace(/\/$/,'')
 let server,browser
 try {
@@ -48,16 +65,23 @@ try {
       const stl=await pending
       assert.equal(stl.suggestedFilename(),'novosns.stl')
       assert.equal(digest(readFileSync(await stl.path())),digest(readFileSync('models/novosns.stl')))
+      await checkBadge(page,'#badge3mf','#268E94')
       assert.equal(await page.textContent('#nprint'),'0')
       await page.click('#ok')
       assert.equal(await page.textContent('#nprint'),'2')
+      await checkBadge(page,'#saveBadge','#268E94')
       await page.click('[data-color="#eab640"]')
-      const tinted=page.waitForEvent('download')
-      await page.click('#saveBadge')
-      const color=await tinted
-      assert.equal(color.suggestedFilename(),'novosns_eab640.3mf')
-      const xml=unzipSync(readFileSync(await color.path()))['3D/3dmodel.model']
-      assert.match(new TextDecoder().decode(xml),/displaycolor="#EAB640FF"/)
+      await checkBadge(page,'#saveBadge','#EAB640')
+      const plain=page.waitForEvent('download')
+      await page.click('#saveBadgeStl')
+      assert.equal(digest(readFileSync(await (await plain).path())),digest(readFileSync('models/novosns.stl')))
+      await page.fill('#custom','#fff2d8')
+      await checkBadge(page,'#saveBadge','#FFF2D8','#268E94')
+      await page.click('#loaded')
+      await page.click('#loaded')
+      await page.click('#export')
+      assert.match(await page.innerText('#printRows'),/双色 3MF/)
+      await page.click('#cancel')
       await page.click('#clear')
       await page.click('#ok')
       // 从模型库按名称查找，确保用户能从板挂分类找到入口。
@@ -103,7 +127,8 @@ try {
         assert.equal(await page.textContent('#nprint'),'0')
         await page.click('#ok')
         assert.equal(await page.textContent('#nprint'),'2')
-        assert.match(await page.textContent('#inspector'),/板后 2\.25 mm/)
+        assert((await page.textContent('#inspector')).includes('5.1 mm 夹口居中时伸出板后 2.05 mm，贴板时最深 2.1 mm，建议留足 3 mm。'))
+        assert.match(await page.textContent('#inspector .size'),/14\.55/)
         assert.equal(await page.locator('#cross').count(),0)
         await page.click('[data-color="#769de8"]')
         const colored=page.waitForEvent('download')
@@ -116,7 +141,7 @@ try {
     }
     if(uri==='/studio/')assert.equal(await page.textContent('#nprint'),'27')
     if(uri==='/paper/'){
-      assert.equal(await page.textContent('#pcResult'),'162 × 99 × 85.5 mm')
+      assert.equal(await page.textContent('#pcResult'),'162 × 99 × 85.2 mm')
       const pending=page.waitForEvent('download')
       await page.click('#getStl')
       const output=await pending
@@ -125,7 +150,18 @@ try {
     console.log(uri,r.status(),r.headers()['content-encoding']||'identity',digest(await r.body()).slice(0,12))
   }
   await page.setViewportSize({width:390,height:844})
+  await page.goto(base+'/#fit')
+  for(const [button,ext] of [['#fitStl','stl'],['#fitProject','3mf']]){
+    const wait=page.waitForEvent('download')
+    await page.click(button)
+    const file=await wait,name='board_straight.'+ext
+    assert.equal(file.suggestedFilename(),name)
+    assert.equal(digest(readFileSync(await file.path())),digest(readFileSync('samples/straight-two/'+name)))
+    assert.equal(await page.textContent('#nprint'),'0')
+  }
+  await page.click('#ok')
   await page.goto(base+'/#clips')
+  await page.reload()
   await page.waitForSelector('#library.open [data-type=clipv]')
   assert.deepEqual(await page.locator('#list .tile').evaluateAll(nodes=>nodes.map(n=>n.dataset.type)),['cliph','clipv'])
   await page.click('#list [data-type=clipv]')

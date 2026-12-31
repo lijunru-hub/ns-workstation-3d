@@ -2,6 +2,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mesh} from './export.js'
 import {catalog,dim,spec} from './rules.js'
+import {badgeAccent,isBadgeFace} from './badge.js'
 
 export const V=(x,y,z)=>new T.Vector3(x,y,z)
 const cache=new Map(), materials=new Map()
@@ -11,6 +12,7 @@ export function group(parent,x=0,y=0,z=0){
   return g
 }
 function material(c){
+  if(Array.isArray(c))return c.map(material)
   if(c.isMaterial)return c
   if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}))
   return materials.get(c)
@@ -187,20 +189,22 @@ function printed(o){
   for(let i=0;i<v.length;i+=3)for(let j=0;j<3;j++)
     v[i+j]=r[0][j]*(positions[i]-t[0])+r[1][j]*(positions[i+1]-t[1])+r[2][j]*(positions[i+2]-t[2])
   const geom=new T.BufferGeometry()
-  geom.setAttribute('position',new T.BufferAttribute(v,3));geom.setIndex(indices)
+  geom.setAttribute('position',new T.BufferAttribute(v,3))
+  if(type==='novosns'){
+    // 在原始打印坐标按 3MF 的分界分组。不同颜色的铭牌共用这份几何。
+    const face=[],body=[]
+    for(let i=0;i<indices.length;i+=3){
+      const a=indices[i],b=indices[i+1],c=indices[i+2]
+      const low=Math.min(positions[3*a+2],positions[3*b+2],positions[3*c+2])
+      const group=isBadgeFace(low)?face:body
+      group.push(a,b,c)
+    }
+    geom.setIndex(face.concat(body))
+    geom.addGroup(0,face.length,0)
+    geom.addGroup(face.length,body.length,1)
+  }else geom.setIndex(indices)
   const flat=geom.toNonIndexed()
   flat.computeVertexNormals()
-  if(type==='novosns'){
-    // 只给显示网格着色。按打印高度分面，字槽底和侧边都属于换色后的层。
-    const xyz=flat.attributes.position,colors=new Float32Array(xyz.count*3)
-    const face=new T.Color(catalog[type].color),body=new T.Color('#fff2d8')
-    for(let i=0;i<xyz.count;i+=3){
-      const low=t[2]-Math.max(xyz.getZ(i),xyz.getZ(i+1),xyz.getZ(i+2))
-      const color=low<.8-1e-5?face:body
-      for(let j=0;j<3;j++)color.toArray(colors,3*(i+j))
-    }
-    flat.setAttribute('color',new T.BufferAttribute(colors,3))
-  }
   if(!pack){flat.userData.shared=true;cache.set(type,flat)}
   return flat
 }
@@ -208,8 +212,7 @@ export function model(o,loaded=true){
   const g=group(),type=o.type,c=o.color,[w,h,d]=dim(o)
   const black='#2b333a',silver='#c2ccd3',glass='#233241',paper='#fffaf1'
   if(catalog[type].kind!=='prop'){
-    const showSwap=type==='novosns'&&loaded&&!o.tint
-    put(g,printed(o),showSwap?new T.MeshStandardMaterial({vertexColors:true,roughness:.88}):c,0,0,0)
+    put(g,printed(o),type==='novosns'&&loaded?[c,badgeAccent(c)]:c,0,0,0)
   }else if(type.startsWith('screen')){
     const post=h-(h-96)*.5
     block(g,c,0,7,0,237,14,d,6)
@@ -294,8 +297,10 @@ export function display(g,x,y,z,w,h,vertical=false,warm=false){
 }
 export function clean(g){
   g.removeFromParent()
+  const shared=new Set(materials.values())
   g.traverse(m=>{
     if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()
-    if(m.material&&![...materials.values()].includes(m.material))m.material.dispose()
+    if(m.material)for(const mat of Array.isArray(m.material)?m.material:[m.material])
+      if(!shared.has(mat))mat.dispose()
   })
 }

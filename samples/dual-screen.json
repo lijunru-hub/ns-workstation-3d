@@ -3,14 +3,14 @@
   "desk": {
     "width": 1600,
     "side": 1600,
-    "depth": 700,
-    "wing": 600,
+    "depth": 600,
+    "wing": 510,
     "height": 740,
-    "rail": 400
+    "rail": 440
   },
   "items": [
     {
-      "id": "imy3vlxuba",
+      "id": "imyaytra2a",
       "type": "board",
       "color": "#efb449",
       "tint": true,
@@ -19,7 +19,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlxubb",
+      "id": "imyaytra2b",
       "type": "board",
       "color": "#f3f2ec",
       "tint": true,
@@ -28,7 +28,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlxubc",
+      "id": "imyaytra2c",
       "type": "board",
       "color": "#6488dc",
       "tint": false,
@@ -37,37 +37,37 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlxubd",
+      "id": "imyaytra2d",
       "type": "bin",
       "color": "#69ac93",
       "tint": false,
       "r": 0,
-      "parent": "imy3vlxuba",
+      "parent": "imyaytra2a",
       "hx": 20,
       "hy": -60
     },
     {
-      "id": "imy3vlxube",
+      "id": "imyaytra2e",
       "type": "shelf",
       "color": "#df9177",
       "tint": false,
       "r": 0,
-      "parent": "imy3vlxubb",
+      "parent": "imyaytra2b",
       "hx": 20,
       "hy": -120
     },
     {
-      "id": "imy3vlxubf",
+      "id": "imyaytra2f",
       "type": "hook",
       "color": "#e5ac51",
       "tint": false,
       "r": 0,
-      "parent": "imy3vlxubb",
+      "parent": "imyaytra2b",
       "hx": 40,
       "hy": -60
     },
     {
-      "id": "imy3vlxubg",
+      "id": "imyaytra2g",
       "type": "loop",
       "color": "#7193ac",
       "tint": false,
@@ -76,7 +76,7 @@
       "wall": "side"
     },
     {
-      "id": "imy3vlxubh",
+      "id": "imyaytra2h",
       "type": "cable",
       "color": "#edab41",
       "tint": false,
@@ -85,7 +85,7 @@
       "wall": "main"
     },
     {
-      "id": "imy3vlxubi",
+      "id": "imyaytra2i",
       "type": "screen27",
       "color": "#394251",
       "tint": false,
@@ -94,7 +94,7 @@
       "z": 155
     },
     {
-      "id": "imy3vlxubj",
+      "id": "imyaytra2j",
       "type": "screen24",
       "color": "#485364",
       "tint": false,
@@ -104,7 +104,7 @@
       "portrait": true
     },
     {
-      "id": "imy3vlxubk",
+      "id": "imyaytra2k",
       "type": "keys",
       "color": "#414751",
       "tint": false,
@@ -113,7 +113,7 @@
       "z": 464
     },
     {
-      "id": "imy3vlxubl",
+      "id": "imyaytra2l",
       "type": "mouse",
       "color": "#626877",
       "tint": false,
@@ -122,7 +122,7 @@
       "z": 486
     },
     {
-      "id": "imy3vlxubm",
+      "id": "imyaytra2m",
       "type": "laptop",
       "color": "#a3adb9",
       "tint": false,
@@ -131,7 +131,7 @@
       "z": 435
     },
     {
-      "id": "imy3vlxubn",
+      "id": "imyaytra2n",
       "type": "rack",
       "color": "#769bca",
       "tint": false,
@@ -140,7 +140,7 @@
       "z": 825
     },
     {
-      "id": "imy3vlxubo",
+      "id": "imyaytra2o",
       "type": "plant",
       "color": "#f4efe6",
       "tint": false,
@@ -149,7 +149,7 @@
       "z": 1110
     },
     {
-      "id": "imy3vlxubp",
+      "id": "imyaytra2p",
       "type": "tray",
       "color": "#8abda9",
       "tint": false,
@@ -158,7 +158,7 @@
       "z": 440
     },
     {
-      "id": "imy3vlxubq",
+      "id": "imyaytra2q",
       "type": "files",
       "color": "#798aa8",
       "tint": false,
@@ -167,7 +167,7 @@
       "z": 1410
     },
     {
-      "id": "imy3vlxubr",
+      "id": "imyaytra2r",
       "type": "cup",
       "color": "#e8ae45",
       "tint": false,

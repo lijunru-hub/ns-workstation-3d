@@ -14,7 +14,7 @@ import living, novosns, peg, rail, routing, studio
 
 PANEL = 240.0
 PULL = 0.4               # 直接外拉，验证背扣确实能挡住左右两块板
-STEP = 0.30              # 直线采样距离，半步须小于实测间隙
+STEP = 0.10              # 5.2 夹口相对 5 厚板居中，半步 0.05 小于前后各 0.10 间隙
 EPS = 1e-5
 BOXES = [(180, 112, 74), (180, 105, 70)]     # 宽 × 高 × 厚
 REQUIRED = {"bin", "shelf", "paper", "phone", "glasses", "reel", "comb",
@@ -66,7 +66,7 @@ def check_span(key, xs, obj, panels, link):
     seated = obj.translate(steps[-1])
     for board in panels:
         assert abs((board ^ seated).volume()) < EPS
-        assert 0.20 - EPS <= board.min_gap(seated, 1) <= 0.30 + EPS
+        assert abs(board.min_gap(seated, 1) - 0.10) < EPS
         assert (board ^ seated.translate((0, 0, PULL))).volume() > 0.01
     assert abs((link ^ seated).volume()) < EPS
     print(f"{key:8}  {len(xs)} 扣  距顶 {row:3}  路径 {len(steps)} 点"
@@ -110,7 +110,7 @@ def check():
                 assert gap > STEP/2 + EPS
                 seated = obj.translate(steps[-1])
                 assert abs((board ^ seated).volume()) < EPS
-                assert 0.20 <= board.min_gap(seated, 1) <= 0.30
+                assert abs(board.min_gap(seated, 1) - 0.10) < EPS
                 assert (board ^ seated.translate((0, 0, PULL))).volume() > 0.01
                 print(f"铭牌单板  路径 {len(steps)} 点  最小采样间隙 {gap:.3f} mm  防脱通过")
             if key == "paper":

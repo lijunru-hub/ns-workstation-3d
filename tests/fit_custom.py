@@ -14,13 +14,15 @@ import numpy as np
 import trimesh
 
 from spans import EPS, PANEL, PULL, STEP, path, rail, solid
+from peg_fit import dimensions, straight
 from verify import check, read_3mf
 
 # 命名尺寸 L × W × H 分别为水平长度、正面高度、向前厚度，单位 mm。
 LIMITS = ((85, 222), (55, 190), (25, 125))
 PAD, EXTRA_UP, TOP = 12, 9, 10
-BASE, WALL, GAP = 3.2, 2.8, 0.25
-REACH = 8.25
+BASE, WALL, GAP = 3.2, 2.8, 0.10
+THROAT, TOE = 5.2, 3.0
+REACH = THROAT + TOE - GAP
 ROT = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
 LENGTH = r"(\d+)"
 NAME = re.compile(r"paper_" + "x".join([LENGTH]*3) + r"\.stl", re.I)
@@ -102,13 +104,10 @@ def fit_board(obj, dims, fixtures):
         row = 60 if dims[1]-1+60 <= PANEL else 20
     check(row+dims[1]-1 <= PANEL and all(0 < abs(x) < PANEL/2 and
           (abs(x)+row) % 40 == 20 for x in xs), "没有可用的完整挂孔")
-    # 在旧板的最窄处实测穿过的颈部，不能只相信命名或设计中的钩数。
-    necks = sorted(obj.slice(-2.03374).to_polygons(), key=lambda p: p[:, 0].min())
-    check(len(necks) == len(xs), f"挂扣数为 {len(necks)}，预期 {len(xs)}")
-    for x, p in zip(xs, necks):
-        check(abs((p[:, 0].min()+p[:, 0].max())/2 - x) < 0.001 and
-              0.2-EPS <= (5.3197-np.ptp(p[:, 0]))/2 <= 0.3+EPS, f"挂扣 {x} 位置或颈宽不符")
-    # 板、拼片均位于 Z≤0。截到板前 0.24，其余部分沿路径始终离板至少 0.24。
+    # 与固定款共用实际截面、射线测试，逐扣检查颈部尺寸、相对挂点位置、夹口和舌厚。
+    dimensions("paper", obj, [(x, 0) for x in xs])
+    # 同一排整孔再用匹配跨度的全厚直孔核验。夹口居中，板前 0.09 以外全程无干涉。
+    flat = straight([(x, -row) for x in xs])
     cutoff = GAP-0.01
     hooks = obj.trim_by_plane((0, 0, -1), -cutoff)
     check(hooks.status() == m.Error.NoError, "无法截取挂耳")
@@ -116,24 +115,29 @@ def fit_board(obj, dims, fixtures):
     minimum = cutoff
     for shift in steps:
         moved = hooks.translate(shift)
-        gap = min(fixed.min_gap(moved, 0.5) for fixed in fixtures)
-        # 步距至多 0.30，每个中间位置距最近采样点不超过半步。
+        gap = min(fixed.min_gap(moved, 0.5) for fixed in (*fixtures, flat))
+        # 每个中间位置距最近采样点不超过半步。
         check(gap > STEP/2 + EPS, f"安装路径在 {shift} 附近余量不足，间隙 {gap:.4f}")
         minimum = min(minimum, gap)
     seated = hooks.translate(steps[-1])
-    for label, fixed in zip(("单板", "左板", "右板"), (board, left, right)):
+    # 退让槽位于截面之前。贴板和拉紧两种极限位置用完整盒体检查，微退以容纳 float32 误差。
+    near = [obj.translate((0, -row, sign*(GAP-4*EPS))) for sign in (-1, 1)]
+    for label, fixed in zip(("单板", "左板", "右板", "直孔"), (board, left, right, flat)):
         gap = fixed.min_gap(seated, 1)
-        check(0.2-EPS <= gap <= 0.3+EPS and abs((fixed ^ seated).volume()) < EPS,
+        check(abs(gap-GAP) < 0.001 and abs((fixed ^ seated).volume()) < EPS,
               f"{label} 夹口干涉或间隙异常 {gap:.5f}")
+        for pose in near:
+            check(EPS < fixed.min_gap(pose, 0.5) < 8*EPS and abs((fixed ^ pose).volume()) < EPS,
+                  f"{label} 贴板或拉紧时干涉")
     # 每个背扣单独核对，不能由同侧其它背扣代替缺失的止挡。
     pins = sorted(seated.decompose(), key=lambda p: p.bounding_box()[0])
     check(len(pins) == len(xs), "背扣有缺失或多余结构")
     for x, pin in zip(xs, pins):
         pulled = pin.translate((0, 0, PULL))
-        for fixed in (board, left if x < 0 else right):
+        for fixed in (board, left if x < 0 else right, flat):
             check((fixed ^ pulled).volume() > 0.01, f"X={x} 的背扣缺少防脱止挡")
     check(abs((link ^ seated).volume()) < EPS, "与背柱连片干涉")
-    return f"{len(xs)} 钩，距顶 {row}，{len(steps)} 点，最小采样间隙约 {minimum:.3f} mm"
+    return f"{len(xs)} 钩，距顶 {row}，原板/跨缝/直孔各 {len(steps)} 点，间隙下界 {minimum-STEP/2:.3f} mm"
 
 
 def main():

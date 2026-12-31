@@ -1,8 +1,8 @@
 """Novosns 双扣装饰铭牌，单位 mm。只生成一件，不带板体和其它配件。
 
-外形 118 × 36，面板厚 3.6，凹字深 0.8，字底余厚 2.8，含扣总深 12.1。
+外形 118 × 36，面板厚 3.6，凹字深 0.8，字底至浅窝最薄 2.2，含扣总深 11.8。
 无通孔。适配 5 厚原板，同排整孔 5.32 × 15.32，双扣中心距 80。
-扣颈 4.8 × 3.2，前后单边间隙 0.25，根部 R1.05，截面由 peg 模块定义。
+扣颈 4.8 × 3.2，夹口 5.2，居中前后各 0.10，根部 R1.05，截面由 peg 模块定义。
 安装轴 X 右、Y 上、Z 朝人。正面贴床，打印第 5 层可换色（各层 0.2）。
 """
 import cadquery as cq
@@ -27,7 +27,7 @@ WORD_W, WORD_RIGHT, STROKE = 73.8, 7.3, 2.55
 SEG = 32                         # 单个四分之一圆的细分
 PEGS = {"novosns": [-HOOK_PITCH/2, HOOK_PITCH/2]}
 ROT = {"novosns": [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]}
-NOTES = {"novosns": "正面贴床，仅在两只背扣下加支撑。单色可直接打。首层和层高均为 0.2 mm 时，从第 5 层换色可显出凹字。双扣孔距 80 mm。"}
+NOTES = {"novosns": "字面贴床，仅在背扣下加支撑。双色 3MF 用 Bambu Studio 打开为项目，耗材 1 印牌面，耗材 2 印凹字、图标底面和背扣。双扣孔距 80 mm。"}
 
 
 def _stroke(points, width=STROKE):
@@ -87,13 +87,13 @@ def _blank():
 
 
 def preview_colors(printed):
-    """仅在工程图展示逐层换色。文件保持单实体，切片器自定耗材。"""
+    """工程图按字深展示双色。STL 保持单实体，3MF 在 src/badge.js 按相同高度分件。"""
     first = printed.triangles[:, :, 2].min(axis=1) < ENGRAVE-1e-5
     return np.where(first[:, None], [29,139,145], [255,246,217])
 
 
 def build():
-    assert THICK-ENGRAVE >= 1.6 and ENGRAVE >= 0.8
+    assert THICK-ENGRAVE-peg.RELIEF >= 1.6 and ENGRAVE >= 0.8
     assert WIDTH-HEIGHT/2-WORD_RIGHT-WORD_W > EMBLEM_R+NODE_D/2+0.8
     blank = _blank()
     part = md.Manifold(md.Mesh(blank.vertices.astype("f4"), blank.faces.astype("u4")))

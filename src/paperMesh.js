@@ -94,9 +94,10 @@ export function paperMesh(pack){
   const count=1+Math.floor((2*X-ventWidth-10)/ventStep)
   const vents=Array.from({length:count},(_,i)=>oval((i-(count-1)/2)*ventStep,
     (h-ventTop+ventBase)/2,ventWidth,h-ventTop-ventBase))
-  const roots=pegs.map(x=>rect(x-3.45,x+3.45,anchor-6.25,anchor-.95))
+  // 每个扣根的浅槽口 9.5 × 7.9。最窄的六扣盒，最外扣中心距外圆弧起点仅 5。
+  const roots=pegs.map(x=>rect(x-4.875,x+4.875,anchor-8,anchor+1))
   // 在整排根部外留矩形分区。逐段铺面，防止共线的孔边被三角化器合并。
-  const strip=rect(pegs[0]-4,pegs.at(-1)+4,anchor-8,anchor+1)
+  const strip=rect(pegs[0]-4.95,pegs.at(-1)+4.95,anchor-9,anchor+2)
   flat(rect(-X,X,bevel,h),[strip,...vents],xz(d),true)
   const low=roots.flatMap(t=>[t[0],t[1]])
   const high=roots.flatMap(t=>[t[3],t[2]])
@@ -110,8 +111,10 @@ export function paperMesh(pack){
   quad(lo.at(-1),B,C,hi.at(-1),true)
   flat(rect(-X,X,floor+fillet,h),vents,xz(d-wall))
   for(const hole of vents)loft(hole,xz(d-wall),xz(d))
-  // cad/peg_patch.py 从原 CAD 网格提取的单个钩体含根部圆角，直接缝入背面孔边。
-  for(const pin of pegs){
+  // 每个窗口单独接入 cad/peg_patch.py 提取的扣根浅槽边界，槽内顶点保留负 Y。
+  for(const [i,pin] of pegs.entries()){
+    const rim=patch.rim.map(j=>[patch.v[j][0]+pin,patch.v[j][2]+anchor])
+    flat(roots[i],[rim],xz(d),true)
     const ids=patch.v.map(([x,y,z])=>vertex(x+pin,d+y,z+anchor))
     for(const [a,b,c] of patch.f)indices.push(ids[a],ids[b],ids[c])
   }

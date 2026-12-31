@@ -7,7 +7,7 @@ export const fields=[
   ['side','侧桌总长',1100,2600],['wing','侧桌深度',420,900],
   ['rail','滑槽离桌',270,700],['height','桌面高度',610,950]
 ]
-const clipGuide='单孔，适合一根外径 ≤ 4.5 mm 的线。先从夹背放入线身，再从板正面推入整孔，下放 7.2 mm。背扣最深伸出板后 2.25 mm，建议留足 3 mm。'
+const clipGuide='单孔，适合一根外径 ≤ 4.5 mm 的线。先从夹背放入线身，再从板正面推入整孔，下放 7.2 mm。5.1 mm 夹口居中时伸出板后 2.05 mm，贴板时最深 2.1 mm，建议留足 3 mm。'
 const definitions={
  board:['rail','#6488dc','原板，整板需 240 × 240 mm 可用打印面积。两块靠齐后自动配背柱连接片。'],
  cable:['rail','#edab41','让多条 HDMI 线沿隔断分开走，接头从开口一侧放入。'],
@@ -29,7 +29,7 @@ const definitions={
  shelf:['peg','#df9177','双孔安装，放转接头、便签和常用小件。'],
  hook:['peg','#e5ac51','单孔安装，用于短线、工牌等轻小物件。'],
  shorthook:['peg','#ed8b36','前伸 30 mm，净开口 20 mm。上钩和下定位销对准同列相距 40 mm 的两个整孔，抬高 7.2 mm 插入后下放。'],
- novosns:['peg','#268e94','选同排两孔，中间隔一个完整孔。双扣孔距 80 mm。默认展示换色效果，关闭演示物可看单色。3MF 为单色，双色请在切片器里设置换料。'],
+ novosns:['peg','#268e94','双扣孔距 80 mm，同排隔一孔安装。双色 3MF 请在 Bambu Studio 中打开为项目。关闭演示物可预览单色。'],
  rack:['desk','#769bca','小板断电后装入防静电袋，再分格竖放。'],
  tray:['desk','#8abda9','分开放螺丝、存储卡和常用零件。'],
  stand:['desk','#8695b6','适用 20 mm 厚的闭合电脑，薄机需加垫或改槽宽。']
@@ -78,13 +78,13 @@ export function pose(s,o){
   return parent.wall==='side'?[11.5,y,parent.u-dx,Math.PI/2]:[parent.u+dx,y,11.5,0]
 }
 export function box(s,o){
-  const {bounds}=spec(o),[x,y,z,a]=pose(s,o),[w,h,d]=dimensions(o,bounds)
+  const {bounds,throat}=spec(o),[x,y,z,a]=pose(s,o),[w,h,d]=dimensions(o,bounds)
   let [l,b,f]=bounds[0]
   if(isDesk(o)){
     const [u,v]=o.r%2?[d/2,w/2]:[w/2,d/2]
     return [x-u,0,z-v,x+u,h,z+v]
   }
-  if(kind(o)==='peg')f=.2 // 板内部分仅占用已验证的安装孔
+  if(kind(o)==='peg')f=(throat-5)/2 // 止挡距板面，按各款夹口和 5 mm 板厚计算
   const t=bounds[1][2]
   return a?[x+f,y+b,z-l-w,x+t,y+b+h,z-l]:[x+l,y+b,z+f,x+l+w,y+b+h,z+t]
 }

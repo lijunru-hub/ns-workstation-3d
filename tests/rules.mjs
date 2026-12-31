@@ -10,8 +10,9 @@ for(const type of ['cliph','clipv']){
   assert.equal(slots(type).length,60)
   assert.equal(slots(type,240).length,0)
   assert.equal(slots(type,-240).length,0)
-  // 板面 Z=0、板厚 5 mm。夹子最深处距板背 2.25 mm。
-  assert.equal(clip.bounds[0][2],-7.25)
+  // 板面 Z=0、板厚 5 mm。按前后各 0.05 mm 的居中安装态回读。
+  assert.equal(clip.throat,5.1)
+  assert.equal(clip.bounds[0][2],-7.05)
 }
 for(const type of ['hook','bin','shelf','novosns','cliph','clipv']){
   const {pegs}=catalog[type]

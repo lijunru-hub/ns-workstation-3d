@@ -106,6 +106,14 @@ def run():
             data[k]=dict(name=TITLES[k],rot=rot.tolist(),delta=delta.tolist(),bounds=m.bounds.round(4).tolist(),
                          size=p.extents.round(3).tolist(),volume=round(p.volume,3),area0=round(contact,2),
                          faces=len(p.faces),notes=mod.NOTES[k],pegs=getattr(mod,'PEGS',{}).get(k,[]))
+            if data[k]['pegs']:
+                import peg
+                throat = getattr(mod, 'THROAT', peg.THROAT)
+                data[k]['throat'] = throat
+                data[k]['notes'] += f"硬扣夹口 {throat:g} mm。"
+                if k not in ('cliph', 'clipv'):
+                    reach = -m.bounds[0, 2] - peg.BOARD_T + peg.GAP
+                    data[k]['notes'] += f"贴板时背舌伸出 {reach:g} mm，板后另留活动余量。"
             if k in getattr(mod, 'PEG_Y', {}):
                 offsets = mod.PEG_Y[k]
                 assert len(offsets) == len(data[k]['pegs'])

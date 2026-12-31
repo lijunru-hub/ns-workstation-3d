@@ -8,8 +8,12 @@
 |---|---|---|
 | `/` | `index.html` | 空工位，打印数为 0 |
 | `/studio/` | `焕新工位.html` | 双屏收纳方案，当前清单为 27 件 |
-| `/paper/` | `抽纸盒定制.html` | 定制窗口，示例成品 162 × 99 × 85.5 mm，可下载 STL |
+| `/paper/` | `抽纸盒定制.html` | 定制窗口，示例成品 162 × 99 × 85.2 mm，可下载 STL |
 | `/healthz` | Nginx 直接响应 | HTTP 200，正文为 `ok` |
+
+## 板挂模型更新验收
+
+在同版目录运行 `node tests/deployment.mjs 站点URL`，核对三份网页和单件下载，包括 `/#fit` 的双面直孔试板和 `/#clips` 的横竖理线夹。再运行 `node tests/peg-downloads.mjs 站点URL`。脚本在首页、双屏示例页中分别导入固定布局，下载 STL 和 3MF 包。逐件核对摘要、夹口截线、三角面和分色，下载文件及报告存入 `tests/out/live-peg-*/`。不传 URL 时只做本地验收。
 
 ## 自动发布
 
