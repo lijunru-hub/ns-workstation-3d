@@ -3,7 +3,7 @@
 安装态 X 向右，Y 向上，Z 指向使用者。滑轨件原点与原板上缘中点对齐，
 连片原点是两柱轴线中点在板正面的投影。尺寸在下方统一设置。
 """
-from math import acos, sin, tan
+from math import acos, cos, pi, sin, tan
 from pathlib import Path
 
 import cadquery as cq
@@ -11,7 +11,7 @@ import numpy as np
 import shapely
 import trimesh
 
-# 原件限定板体 240 × 240 × 5，含背钩深 17.5，四角 R10。仅重建挂孔。
+# 原件限定板体 240 × 240 × 5，含背钩深 17.5，四角 R10。重建挂孔、背柱及柱心孔。
 # 竖向长圆孔 5.32 × 15.32，含两端半圆，穿满 5 mm，双面无倒角。
 # 60 个整孔、左右各 6 个半孔。扣颈宽 4.8，横向每侧 0.26。
 BOARD_FILE = Path(__file__).resolve().parents[1] / "old_stl" / "3000.stl"
@@ -35,10 +35,23 @@ HOOK_PROFILE = [
     (-14.5, 2), (-14.5, 3.6), (-HOOK_REACH, 3.6), (-HOOK_REACH, -HOOK_CAP)
 ]
 
-# 下角背柱连片。轮廓 34 × 14，双圆孔 Ø8.5，最薄边 2.75，孔沿倒角 0.25。
-POST_D = 8.0
+# 四角圆柱 Ø8 × 6.5，柱心距邻边各 10。柱心 Ø3 圆孔从正面贯通到柱端，全长 11.5。
+# 柱根 R1，端部 0.30 × 45° 导入，端面最薄壁 2.2。外圆 128 段，内孔 96 段。
+POST_D, POST_INSET = 8.0, 10.0
+POST_BORE_D, POST_BORE_SEGMENTS = 3.0, 96
+POST_ROOT_R, POST_LEAD, POST_SEGMENTS = 1.0, 0.30, 128
+POST_CENTERS = [(x, y) for x in (POST_INSET, BOARD_WIDTH - POST_INSET)
+                for y in (POST_INSET, BOARD_WIDTH - POST_INSET)]
+
+# 下角连片 34 × 14 × 3.2。双圆孔 Ø8.50，硬壁单侧余 0.25，贴板侧让开柱根，
+# 最大口 Ø9.60，外缘倒角 0.25，最薄壁 1.95。每孔 8 条轴向可压筋，根部 R1，
+# 筋冠 R0.4，高 0.29，筋顶内切 Ø7.92。仅筋顶局部压入 0.04，须试印校准。
 POST_PITCH = 20.0
-CLEARANCE = 0.25
+LINK_CLEARANCE = 0.25
+RIB_COUNT, RIB_BITE = 8, 0.04
+RIB_CROWN, RIB_ROOT = 0.4, 1.0
+ROOT_RELIEF = 0.55
+LINK_BACK_GAP = 0.25                 # 连片与板背的轴向距离，独立于孔壁余量
 LINK_W = 14.0
 LINK_T = 3.2
 LINK_BEVEL = 0.25
@@ -69,8 +82,8 @@ ROT = {
     "loop":  [[0, 0, 1], [0, -1, 0], [1, 0, 0]],
 }
 NOTES = {
-    "board": "双面直孔 5.32 × 15.32 mm，边缘半孔不可挂。正面贴床，背钩向上，三段钩唇下加局部支撑。有效打印面积至少 240 × 240 mm。",
-    "join": "大平面贴床，孔轴竖直，免支撑。先套入两块板下方相邻的背柱，再一起上轨。",
+    "board": f"双面直孔 5.32 × 15.32 mm，四根 Ø{POST_D:g} mm 圆背柱，柱心 Ø{POST_BORE_D:g} mm 圆通孔。边缘半孔不可挂。正面贴床，背钩向上，三段钩唇下加局部支撑。有效打印面积至少 240 × 240 mm。",
+    "join": f"适配 Ø{POST_D:g} mm 圆背柱，孔距 {POST_PITCH:g} mm，每孔 {RIB_COUNT} 条纵向防滑筋。大平面贴床，免支撑。大孔口朝板背，先压入两块板下方相邻的背柱，再一起上轨。",
     "cable": "挂钩顶面朝下，免支撑，建议加 6 mm 外防翘边。钩顶加厚 0.4 mm，先确认上方净空。",
     "loop": "左侧面平放，免支撑，建议 5 圈外壁。钩顶加厚 0.4 mm，先确认上方净空。",
 }
@@ -140,16 +153,53 @@ def _slot_walls():
                 yield [a, c, d]
 
 
+def _post_shell(center):
+    """同轴生成柱外壁、端面和贯穿整板的圆孔内壁。"""
+    r, f = POST_D / 2, POST_ROOT_R
+    assert min(POST_SEGMENTS, POST_BORE_SEGMENTS) >= 64 and f >= 1
+    assert POST_BORE_D > 0 and r - POST_LEAD - POST_BORE_D/2 >= 1.6
+    assert f < STANDOFF - POST_LEAD
+    angle = np.arange(POST_SEGMENTS) * (2 * pi / POST_SEGMENTS)
+    unit = np.column_stack((np.cos(angle), np.sin(angle)))
+    profile = [(r + f * (1 - sin(a)), PLATE + f * (1 - cos(a)))
+               for a in np.linspace(0, pi/2, 13)]
+    profile += [(r, BACK - POST_LEAD), (r - POST_LEAD, BACK)]
+    prev = None
+    for radius, z in profile:
+        ring = np.column_stack((center + unit * radius, np.full(POST_SEGMENTS, z)))
+        if prev is not None:
+            for a, b, c, d in zip(prev, np.roll(prev, -1, axis=0),
+                                  np.roll(ring, -1, axis=0), ring):
+                yield [a, b, c]
+                yield [a, c, d]
+        prev = ring
+    # 孔壁由同一圈点贯穿 Z=0 至柱端，内表面法向朝孔心。端面封环复用上沿顶点。
+    angles = np.arange(POST_BORE_SEGMENTS) * (2 * pi / POST_BORE_SEGMENTS)
+    bore = center + POST_BORE_D/2 * np.column_stack((np.cos(angles), np.sin(angles)))
+    front = np.column_stack((bore, np.zeros(POST_BORE_SEGMENTS)))
+    end = front + [0, 0, BACK]
+    for a, b, c, d in zip(front, np.roll(front, -1, axis=0), np.roll(end, -1, axis=0), end):
+        yield [a, c, b]
+        yield [a, d, c]
+    cap = shapely.Polygon(ring[:, :2], [bore])
+    tris = shapely.orient_polygons(shapely.constrained_delaunay_triangles(cap))
+    for tri in tris.geoms:
+        yield [[x, y, BACK] for x, y in list(tri.exterior.coords)[:3]]
+
+
 def _board():
     # 在打印坐标下操作。旧件两面都已扩口，不能直接切小孔。
-    # 保留背钩、背柱及其贯通孔、上下边和四角的原始三角面。
+    # 保留背钩、上下边和四角的原始三角面，完整剔除旧柱及旧孔壁。
     original = trimesh.load_mesh(BOARD_FILE, process=False)
     t = original.triangles[:, :, [1, 0, 2]] * [1, 1, -1]
     x, y, z = np.moveaxis(t, 2, 0)
     dx, dy = np.minimum(x, BOARD_WIDTH - x), np.minimum(y, BOARD_WIDTH - y)
     corner = ((dx <= CORNER) & (dy <= CORNER)).all(axis=1)
     rim = (dy == 0).all(axis=1) | corner
-    faces = list(t[(z.max(axis=1) > PLATE) | (rim & (np.ptp(z, axis=1) > 0))])
+    post = (np.hypot(dx - POST_INSET, dy - POST_INSET) < 5).all(axis=1)
+    faces = list(t[~post & ((z.max(axis=1) > PLATE) | (rim & (np.ptp(z, axis=1) > 0)))])
+    for center in POST_CENTERS:
+        faces.extend(_post_shell(center))
 
     # 四个最外侧旧扩口都削到了外圆角。仅将截断处接回侧边切点。
     for a, b in _boundary(faces):
@@ -191,14 +241,50 @@ def _board():
     return mesh
 
 
+def _ribbed_bore(x, bottom):
+    """按相切圆弧画孔的负形，整条筋与孔壁连续，避免拼接小实体。"""
+    r = POST_D / 2 + LINK_CLEARANCE
+    tip = POST_D / 2 - RIB_BITE
+    # 筋冠圆心在凸起背后，筋根圆心在孔内。两圆外切，筋根与基孔内切。
+    a, b = tip + RIB_CROWN, r - RIB_ROOT
+    pitch = 2 * pi / RIB_COUNT
+    alpha = acos((a*a + b*b - (RIB_CROWN + RIB_ROOT)**2) / (2*a*b))
+    beta = acos((a*a + (RIB_CROWN + RIB_ROOT)**2 - b*b) / (2*a*(RIB_CROWN + RIB_ROOT)))
+    assert 0 < alpha < pitch/2 and RIB_ROOT >= 1
+    def point(radius, angle):
+        return np.array([radius * cos(angle), radius * sin(angle)])
+
+    path = cq.Workplane('XY', origin=(x, 0, bottom - .1)).moveTo(*point(r, -alpha))
+    for k in range(RIB_COUNT):
+        theta = k * pitch
+        crown = point(a, theta)
+        left, right = [point(b, theta + s*alpha) for s in (-1, 1)]
+        middle = (beta - alpha)/2
+        path = (path.threePointArc(tuple(left + point(RIB_ROOT, theta + middle)),
+                                   tuple(crown - point(RIB_CROWN, theta + beta)))
+                .threePointArc(tuple(point(tip, theta)), tuple(crown - point(RIB_CROWN, theta - beta)))
+                .threePointArc(tuple(right + point(RIB_ROOT, theta - middle)), tuple(point(r, theta + alpha)))
+                .threePointArc(tuple(point(r, theta + pitch/2)), tuple(point(r, theta + pitch - alpha))))
+    tool = path.close().extrude(LINK_T + .2)
+    # 两端 45° 导入。朝板背的大口让开 R1 柱根；朝外的小口只削低筋顶。
+    for z, direction, mouth in ((bottom, 1, r), (bottom + LINK_T, -1, r + ROOT_RELIEF)):
+        cone = cq.Solid.makeCone(mouth + .1, tip - .1, mouth - tip + .2,
+                                 (x, 0, z - direction*.1), (0, 0, direction))
+        tool = tool.union(cone)
+    return tool
+
+
 def _link():
-    bottom = -PLATE - CLEARANCE - LINK_T
+    mouth = POST_D / 2 + LINK_CLEARANCE + ROOT_RELIEF
+    assert .2 <= LINK_CLEARANCE <= .3 and .2 <= LINK_BACK_GAP <= .3
+    assert min(LINK_W/2 - mouth - LINK_BEVEL, POST_PITCH - 2*mouth, LINK_T) >= 1.6
+    assert 2*(LINK_CLEARANCE + RIB_BITE) + ROOT_RELIEF < LINK_T
+    bottom = -PLATE - LINK_BACK_GAP - LINK_T
     blank = (cq.Workplane("XY", origin=(0, 0, bottom))
-             .slot2D(POST_PITCH + LINK_W, LINK_W).extrude(LINK_T))
-    bores = (cq.Workplane("XY", origin=(0, 0, bottom - 0.1))
-             .pushPoints([(-POST_PITCH / 2, 0), (POST_PITCH / 2, 0)])
-             .circle(POST_D / 2 + CLEARANCE).extrude(LINK_T + 0.2))
-    return blank.cut(bores).faces(">Z or <Z").edges().chamfer(LINK_BEVEL)
+             .slot2D(POST_PITCH + LINK_W, LINK_W).extrude(LINK_T)
+             .faces(">Z or <Z").edges().chamfer(LINK_BEVEL))
+    bore = _ribbed_bore(-POST_PITCH / 2, bottom)
+    return blank.cut(bore).cut(bore.translate((POST_PITCH, 0, 0)))
 
 
 def _cable():

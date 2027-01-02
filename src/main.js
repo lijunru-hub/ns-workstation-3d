@@ -211,7 +211,7 @@ $('list').addEventListener('click',e=>{
   const t=e.target.closest('[data-type]')?.dataset.type
   if(!t||e.detail!==0&&blockClick)return
   if(t==='join'){
-    promptBox('背柱连接片',`<img src="${thumbs.join}" style="width:150px;display:block;margin:auto"><p>${catalog.join.desc}</p><p>连片 34 × 14 × 3.2 mm，两个 Ø8.5 mm 孔中心距为 20 mm。将洞洞板拖到同侧相邻板边缘即可自动拼接。已配 ${joins(state).length} 件。</p><div class="row">连接片颜色<input aria-label="连接片颜色" type="color" id="joinShade" value="${state.joinColor||catalog.join.color}"><button id="joinReset" type="button">恢复默认</button></div>`,()=>{
+    promptBox('背柱连接片',`<img src="${thumbs.join}" style="width:150px;display:block;margin:auto"><p>连片 ${catalog.join.size.join(' × ')} mm。${catalog.join.notes}</p><p>将同侧两块洞洞板靠齐，每道板缝自动配 1 件。已配 ${joins(state).length} 件。</p><div class="row">连接片颜色<input aria-label="连接片颜色" type="color" id="joinShade" value="${state.joinColor||catalog.join.color}"><button id="joinReset" type="button">恢复默认</button></div>`,()=>{
       const next=clone(state)
       if($('joinShade').dataset.tinted==='1')next.joinColor=$('joinShade').value
       else delete next.joinColor

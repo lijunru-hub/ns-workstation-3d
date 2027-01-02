@@ -118,7 +118,7 @@ export function assembly(raw){
     table(desk.map((o,i)=>({o,code:'C'+(i+1),col:ink,info:`X  ${fmt(o.x)}      Z  ${fmt(o.z)}       旋转 ${90*o.r}°`})))
   }
   line(L,y+8,R,y+8,ink,1.5)
-  txt(L,y+39,'先套下侧背柱连接片，再整体上轨。挂件抬高 7.2，背扣穿过完整孔后下放。跨板件拆装前先托住两块板。',16,ink,600)
+  txt(L,y+39,'连接片大孔口朝板背，压入下侧圆柱后整体上轨。挂件抬高 7.2，背扣穿过完整孔后下放。跨板件拆装前先托住两块板。',16,ink,600)
   txt(R,y+39,'按标注量取',15,muted,500,'end')
   const H=Math.ceil(y+70)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif"><title>工位安装定位图</title><rect width="100%" height="100%" fill="white"/>${svg}</svg>`

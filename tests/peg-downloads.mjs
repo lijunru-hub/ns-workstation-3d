@@ -1,7 +1,8 @@
 // node tests/peg-downloads.mjs [站点URL]。省略 URL 时用本机临时 HTTP 服务。
 // 夹口为板前止挡到背舌内侧净距。13 款 5.2 mm，横竖夹 5.1 mm。
 // 板厚 5，标准舌厚 3，理线夹舌厚 2，扣颈 4.8 × 3.2，下放 7.2。
-// 整板 240 × 240 × 5，含背钩 17.5。5.32 × 15.32 直孔，40 孔距、错开 20，单位 mm。
+// 整板 240 × 240 × 5，含背钩 17.5。5.32 × 15.32 直孔，40 孔距、错开 20。
+// 背柱 Ø8 × 6.5，柱心 Ø3 圆通孔，连片孔距 20，每孔 8 条纵筋，筋顶内切 Ø7.92，单位 mm。
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -34,7 +35,7 @@ const positions = {
   bits:[1,0,-20],mail:[4,0,-60],bridge:[2,80,-160,1],novosns:[1,-120,-220,2],
   shorthook:[1,80,-60],cliph:[1,-80,-20],clipv:[1,80,-20]
 }
-const accessories=Object.keys(positions),keys=['board',...accessories]
+const accessories=Object.keys(positions),keys=['board','join',...accessories]
 const layout = {version:1,title:'背扣验收',
   desk:{width:1600,side:1600,depth:700,wing:600,height:740,rail:400},
   items:[550,790,1030,1337.5].map((u,i)=>({id:'b'+(i+1),type:'board',u,wall:'side',color:'#6488dc',tint:false,r:0}))
@@ -46,7 +47,7 @@ for(const key of keys){
   const colors=colorFiles.filter(f=>f.startsWith(key+'_') && /_[0-9a-f]{6}\.3mf$/i.test(f))
   assert.equal(colors.length,1,key+' 默认色不唯一')
   colored[key]=colors[0]
-  if(key==='board')continue
+  if(key==='board'||key==='join')continue // 连片由前三块相邻板自动生成
   const [parent,hx,hy,peer]=positions[key]
   layout.items.push({id:'p_'+key,type:key,parent:'b'+parent,hx,hy,...(peer?{peer:'b'+peer}:{}),
     color:'#'+colors[0].slice(-10,-4),tint:false,r:0})
@@ -69,6 +70,23 @@ function intersections(v,axis,x,y){
 
 // 打印坐标。每层沿每排和每列穿过孔心，整孔量宽高，半孔量单侧深度及开口高度。
 function boardSections(v){
+  // 偏离柱心 2 mm，避开中心小孔。旧八边柱在轴线处同样宽 8，须查偏心弦长。
+  for(const y of [10,230]){
+    const cuts=intersections(v,0,y+2,8)
+    for(const x of [10,230])for(const side of [-1,1]){
+      assert(cuts.some(p=>Math.abs(p-x-side*Math.sqrt(12))<.004),'下载的整板不是 Ø8 圆背柱')
+    }
+    // 穿过板面、柱根、柱身和柱端，分别核对直径和偏心弦长，拒绝旧六边孔。
+    for(const z of [.0001,5,8,11.4999])for(const dy of [0,.75]){
+      const section=intersections(v,0,y+dy,z)
+      const half=Math.sqrt(1.5**2-dy**2)
+      for(const x of [10,230]){
+        const inner=section.filter(p=>Math.abs(p-x)<2)
+        assert(inner.length===2 && Math.abs(inner[0]-x+half)<.002 && Math.abs(inner[1]-x-half)<.002,
+          `柱心圆孔异常 (${x},${y}) Z=${z}，截线偏移 ${dy}`)
+      }
+    }
+  }
   const range=a=>[Math.min(...a),Math.max(...a)].map(n=>+n.toFixed(6))
   return depths.map(z=>{
     const columns=new Map(),widths=[],halves=[],heights=[]
@@ -115,6 +133,13 @@ function measure(key,bytes,info){
     for(let k=0;k<3;k++)v[i*9+j*3+k]=a*r[0][k]+b*r[1][k]+c*r[2][k]
   }
   if(key==='board')return {sections:boardSections(v)}
+  if(key==='join'){
+    const cuts=intersections(v,0,0,(info.bounds[0][2]+info.bounds[1][2])/2)
+    assert.equal(cuts.length,6)
+    const ribs=[cuts[2]-cuts[1],cuts[4]-cuts[3]]
+    assert(ribs.every(d=>Math.abs(d-7.92)<.005),'连接片缺少预定高度的防滑筋')
+    return {ribs}
+  }
   const hits=(x,y)=>intersections(v,2,x,y)
   const clip=key==='cliph'||key==='clipv'
   const goal=clip?5.1:5.2
@@ -224,6 +249,7 @@ async function download(page,folder,entry,color){
     assert(row?.includes('"'+file+'"')&&row.includes('"'+info.size.join(' × ')+'"')&&row.includes(info.notes),
       key+' 清单型号、尺寸或打印说明与基准不符')
     if(key==='board')assert.equal(row.split('","')[2],String(boardCount),'整板数量')
+    if(key==='join')assert.equal(row.split('","')[2],'2','两道板缝各需一片')
     if(color){
       const model=entry.models[key]
       model.mf=checkColor(key,bytes,filename,readFileSync(join(folder,'models',key+'.stl')))
@@ -236,7 +262,7 @@ async function download(page,folder,entry,color){
       entry.models[key]={sha256,...measure(key,bytes,info)}
     }
   }
-  console.log(entry.path,label,'整板 60 整孔 + 12 半孔，15 款配件',entry[label+'ZipSha256'].slice(0,16))
+  console.log(entry.path,label,'整板 60 整孔 + 12 半孔，2 件背柱连接片，15 款配件',entry[label+'ZipSha256'].slice(0,16))
   save()
 }
 
@@ -274,9 +300,13 @@ try{
     const entry=report.pages[route]={path:route,models:{},errors:[]}
     page.on('pageerror',e=>entry.errors.push(e.message))
     page.setDefaultTimeout(25000)
+    // 独立读取大页摘要，避免 Chrome 调试缓存淘汰响应。下载仍由实际网页生成。
+    const source=await page.request.get(base+route,{timeout:60000})
+    assert.equal(source.status(),200)
+    entry.htmlSha256=digest(await source.body())
+    await source.dispose()
     const response=await page.goto(base+route,{timeout:60000})
     assert.equal(response.status(),200)
-    entry.htmlSha256=digest(await response.body())
     assert.equal(entry.htmlSha256,digest(read(file)),file+' 与指定发布文件不同')
     await page.waitForSelector('#list button[data-type=paper]')
     await page.setInputFiles('#file',fixture)

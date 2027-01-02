@@ -69,7 +69,7 @@ def render():
         text(center, v(2.5)+31, f'{right.bounds[0]-left.bounds[2]:.2f}', 24, accent, 'mm')
     line(56, 546, W-56, 546, '#c6d6de')
     page.paste(view(new, (.45, -.86, .85), (0, -1, 0), w=488*SS, h=310*SS), pt(40, 555))
-    text(575, 620, '新版背面   /   三段挂轨钩与四根背柱', 28)
+    text(575, 620, f'新版背面   /   四根 Ø{rail.POST_D:g} mm 圆背柱，柱心 Ø{rail.POST_BORE_D:g} mm 圆通孔', 28)
     text(575, 688, '板厚 5     ·     长圆孔 5.32 × 15.32     ·     上下半圆 R2.66', 25, TEAL)
     text(575, 750, '60 个整孔可选挂点。左右各 6 个半孔，拼缝处不可挂。', 24, MUTED)
     text(575, 808, '正面贴床，背钩向上。仅在三段钩唇下加支撑。', 24, MUTED)

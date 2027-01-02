@@ -53,9 +53,14 @@ try {
     assert([403,404].includes((await page.request.get(base+uri)).status()),uri)
   }
   for(const [uri,file] of Object.entries(files)){
+    // 大页可能超出 Chrome 调试缓存。独立读取完整响应，保留浏览器原生 gzip 加载路径。
+    const source=await page.request.get(base+uri,{timeout:45000})
+    assert.equal(source.status(),200)
+    const htmlSha256=digest(await source.body())
+    await source.dispose()
     const r=await page.goto(base+uri,{timeout:45000})
     assert.equal(r.status(),200)
-    assert.equal(digest(await r.body()),digest(readFileSync(file)),file)
+    assert.equal(htmlSha256,digest(readFileSync(file)),file)
     await page.waitForSelector('#list button[data-type=paper]')
     if(uri==='/'){
       assert.equal((await page.textContent('#nprint')).trim(),'0')
@@ -147,7 +152,7 @@ try {
       const output=await pending
       assert.equal(digest(readFileSync(await output.path())),digest(readFileSync('samples/paper_150x90x65.stl')))
     }
-    console.log(uri,r.status(),r.headers()['content-encoding']||'identity',digest(await r.body()).slice(0,12))
+    console.log(uri,r.status(),r.headers()['content-encoding']||'identity',htmlSha256.slice(0,12))
   }
   await page.setViewportSize({width:390,height:844})
   await page.goto(base+'/#fit')

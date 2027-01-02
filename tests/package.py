@@ -14,6 +14,28 @@ for name in ('studio','cables','dual-screen'):
     with ZipFile(SAMPLES/(name+'.zip')) as archive:
         (SAMPLES/(name+'.svg')).write_bytes(archive.read('assembly.svg'))
 models=ROOT/'models'
+# 单独提供试配套件，已装圆柱的用户可只取连接片。
+post_files = ['models/board.stl', 'models/join.stl', 'samples/round-post/post_pair.stl',
+              'models/color/board_6488dc.3mf', 'models/color/join_8996aa.3mf',
+              'preview/post-fit.png', 'preview/join.png', 'preview/board.png']
+post_kit = ROOT/'圆背柱与防滑连接片.zip'
+with ZipFile(post_kit, 'w', ZIP_DEFLATED, compresslevel=6) as archive:
+    for name in post_files:
+        archive.write(ROOT/name, name)
+    instructions = '''圆背柱与防滑连接片   /   单位 mm
+已有 Ø8 圆背柱的板，可先只印 models/join.stl。每道板缝 1 件，两个柱心相距 20。
+整板和双柱试片的柱心均为 Ø3 圆通孔，分别贯通 11.5 和 8.9。
+新板试配可先印 samples/round-post/post_pair.stl 和 models/join.stl 各 1 件。
+试片和连片平放，免支撑。用同批 PETG、0.4 喷嘴、0.2 层高、4 圈壁、20% 填充，比例 100%。
+连片大孔口朝向板背。两孔一起对正，平行按入。每孔 8 条筋顶名义单边压量 0.04，太紧时请勿硬压。
+实物松紧取决于打印偏差，暂未试装或测载。先托住两板，装好下侧连片后再一起上轨，板重由背钩承受。
+models/board.stl 为 240 × 240 整板，正面贴床，四根圆柱和背钩朝上，三处钩唇下加局部支撑。
+models/color 里的 3MF 与对应 STL 二选一，3MF 仅含模型和显示色，切片时请设置打印参数。
+'''
+    archive.writestr('打印与安装.txt', instructions.replace('\n','\r\n').encode('utf-8-sig'))
+with ZipFile(post_kit) as archive:
+    assert not archive.testzip() and all(archive.read(n) == (ROOT/n).read_bytes() for n in post_files)
+
 badge=models/'color'/'novosns_268e94.3mf'
 with ZipFile(ROOT/'Novosns-铭牌.zip','w',compression=ZIP_DEFLATED,compresslevel=7) as archive:
     archive.write(models/'novosns.stl','novosns.stl')
@@ -120,6 +142,7 @@ with (models/'catalog.csv').open('w',newline='',encoding='utf-8-sig') as f:
 files=['index.html','焕新工位.html','抽纸盒定制.html','README.md','CONTRIBUTING.md','docs/deployment.md','Dockerfile','compose.yaml','nginx.conf','.dockerignore','.gitattributes','build.mjs','thumbs.mjs','package.json','package-lock.json','.gitignore',
        'compose.auto.yaml','deploy/site_sync.py','.github/workflows/site.yml',
        'preview/clips-mounted.png','preview/clips.png','preview/peg-fit.png','preview/board-section.png',
+       'preview/post-fit.png','samples/round-post/post_pair.stl',
        'preview/novosns-mounted.png','preview/novosns-back.png','preview/novosns-slice.png','preview/shorthook-mounted.png',
        'preview/paper-editor.png','preview/paper-back.png','preview/paper-mobile.png',
        'preview/paper-sizes.png','preview/paper_150x90x65.png','preview/studio.png','preview/cables.png','preview/wall.png',
